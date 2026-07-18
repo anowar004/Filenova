@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filenova</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/src/styles/reset.css" />
+  <link rel="stylesheet" href="/src/styles/variables.css" />
+  <link rel="stylesheet" href="/src/styles/layout.css" />
+  <link rel="stylesheet" href="/src/styles/components.css" />
+  <link rel="stylesheet" href="/src/styles/animations.css" />
+</head>
+<body>
+  <div class="window">
+    
+    <header class="header" data-tauri-drag-region>
+      <div class="header-left">
+        <div class="logo-mark">
+          <!-- Abstract folder SVG inserted via CSS or inline -->
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="8" width="28" height="24" rx="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M6 16L34 16" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>Filenova</h1>
+          <span>Intelligent File Converter</span>
+        </div>
+      </div>
+      
+      <div class="header-right">
+        <button id="theme-toggle" class="icon-btn" data-tauri-drag-region="false" aria-label="Toggle Theme">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <button id="open-folder-btn" class="outline-btn" data-tauri-drag-region="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+          Open Folder
+        </button>
+        <div class="window-controls" data-tauri-drag-region="false">
+          <button id="win-min" class="win-btn win-minimize"></button>
+          <button id="win-max" class="win-btn win-maximize"></button>
+          <button id="win-close" class="win-btn win-close"></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="body-container">
+      
+      <nav class="sidebar">
+        <ul class="nav-list">
+          <li>
+            <button class="nav-item active" data-target="converter">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Converter
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" data-target="history">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              History
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" data-target="batch">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              Batch Convert
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" data-target="compression">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="M8 17l4 4 4-4"></path></svg>
+              Compression
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" data-target="settings">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              Settings
+            </button>
+          </li>
+          <li>
+            <button class="nav-item" data-target="about">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              About
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="workspace" id="workspace-main">
+        <div class="workspace-header">
+          <div class="hero-text">
+            <h2>Convert Your Files</h2>
+            <p>Supports 100+ formats for images, video, audio and documents</p>
+          </div>
+          <div class="hero-illustration">
+            <div class="orbit-ring"></div>
+            <div class="particle p1"></div>
+            <div class="particle p2"></div>
+            <div class="particle p3"></div>
+            <div class="card-float c1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </div>
+            <div class="card-float c2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            </div>
+          </div>
+        </div>
+
+        <section class="step-card" id="step1">
+          <div class="step-header">
+            <div class="step-badge">1</div>
+            <h3>Select Conversion Type</h3>
+          </div>
+          <div class="type-grid">
+            <!-- Populated by JS or hardcoded -->
+            <button class="type-card selected" data-type="img-img">
+              <div class="icon-tile img-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </div>
+              <span class="type-title">Image to Image</span>
+              <span class="type-desc">JPG, PNG, WEBP, AVIF...</span>
+              <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            </button>
+            <button class="type-card" data-type="img-doc">
+              <div class="icon-tile doc-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              </div>
+              <span class="type-title">Image to Document</span>
+              <span class="type-desc">JPG/PNG to PDF...</span>
+              <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            </button>
+            <button class="type-card" data-type="doc-img">
+              <div class="icon-tile swap-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="M8 17l4 4 4-4"></path></svg>
+              </div>
+              <span class="type-title">Document to Image</span>
+              <span class="type-desc">PDF/DOC to PNG...</span>
+              <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            </button>
+            <button class="type-card" data-type="other">
+              <div class="icon-tile other-bg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+              </div>
+              <span class="type-title">Other Conversions</span>
+              <span class="type-desc">Video, Audio, Archive...</span>
+              <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            </button>
+          </div>
+        </section>
+
+        <section class="step-card" id="step2">
+          <div class="step-header">
+            <div class="step-badge">2</div>
+            <h3>Select Files</h3>
+          </div>
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </div>
+            <h4>Drag & Drop your files here</h4>
+            <span class="drop-or">or</span>
+            <button id="browse-btn" class="outline-pill">Select Files</button>
+            <p class="drop-hint">Supports: JPG, PNG, RAW, PDF, DOC, DOCX, WEBP and more...</p>
+          </div>
+        </section>
+
+        <section class="step-card" id="step3">
+          <div class="step-header">
+            <div class="step-badge">3</div>
+            <h3>Output Format</h3>
+          </div>
+          <div class="format-dropdown-container">
+            <button class="dropdown-trigger" id="format-trigger">
+              <span id="selected-format-text">Select output format</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="dropdown-menu" id="format-menu">
+              <input type="text" id="format-search" placeholder="Search format..." />
+              <ul class="format-list" id="format-list">
+                <!-- Dynamically populated -->
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="right-panel">
+        <div class="settings-cards">
+          
+          <div class="card compression-card">
+            <div class="card-header">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M12 12v9"></path><path d="M8 17l4 4 4-4"></path></svg>
+              <h4>Compression</h4>
+            </div>
+            <div class="compression-header">
+              <span>Compression Level</span>
+              <span class="compression-val" id="compression-val">75%</span>
+            </div>
+            <div class="slider-container">
+              <input type="range" min="0" max="100" value="75" class="custom-slider" id="compression-slider" />
+              <div class="slider-labels">
+                <span>Low Size</span>
+                <span class="active">Balanced</span>
+                <span>High Quality</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card advanced-card" id="advanced-settings-card">
+            <div class="card-header toggle-header" id="advanced-toggle">
+              <div class="left-col">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <h4>Advanced Settings</h4>
+              </div>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+            
+            <div class="advanced-body">
+              <div class="setting-row">
+                <label>Resize</label>
+                <div class="resize-inputs">
+                  <input type="number" id="resize-w" placeholder="Width" />
+                  <button id="lock-aspect" class="icon-btn locked" aria-label="Lock aspect ratio">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                  </button>
+                  <input type="number" id="resize-h" placeholder="Height" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <label>Quality</label>
+                <select id="quality-select">
+                  <option value="low">Low (Faster)</option>
+                  <option value="medium">Medium (Balanced)</option>
+                  <option value="high" selected>High (Best)</option>
+                </select>
+              </div>
+
+              <div class="setting-row toggle-row">
+                <label>Maintain Aspect Ratio</label>
+                <button class="switch on" id="switch-aspect">
+                  <span class="thumb"></span>
+                </button>
+              </div>
+
+              <div class="setting-row toggle-row">
+                <label>Add Watermark</label>
+                <button class="switch" id="switch-watermark">
+                  <span class="thumb"></span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <button id="convert-btn" class="cta-btn disabled">
+          <span class="cta-text">Convert Now</span>
+          <div class="cta-icon-wrapper">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </div>
+          <div class="spinner-ring"></div>
+        </button>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-badge">
+          <div class="footer-icon cyan-bg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          </div>
+          <div class="footer-text">
+            <h5>Fast Conversion</h5>
+            <span>Lightning fast processing</span>
+          </div>
+        </div>
+        <div class="footer-badge">
+          <div class="footer-icon teal-bg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </div>
+          <div class="footer-text">
+            <h5>Secure & Private</h5>
+            <span>Your files are safe</span>
+          </div>
+        </div>
+        <div class="footer-badge">
+          <div class="footer-icon blue-bg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          </div>
+          <div class="footer-text">
+            <h5>100+ Formats</h5>
+            <span>Wide format support</span>
+          </div>
+        </div>
+        <div class="footer-badge">
+          <div class="footer-icon purple-bg">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </div>
+          <div class="footer-text">
+            <h5>Batch Processing</h5>
+            <span>Convert multiple files</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+    
+    <!-- Progress Overlay (Hidden by default) -->
+    <div id="progress-overlay" class="progress-overlay hidden">
+      <div class="progress-card">
+        <div class="progress-icon pulse">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        </div>
+        <h3>Converting files...</h3>
+        <p id="progress-filename" class="muted">video.mp4</p>
+        <div class="progress-bar-container">
+          <div class="progress-bar-track">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="progress-stats">
+          <span id="progress-count">0/0 files</span>
+          <span id="progress-speed">--</span>
+          <span id="progress-eta">--</span>
+        </div>
+        <button id="progress-cancel-btn" class="outline-btn red">Cancel Conversion</button>
+      </div>
+    </div>
+    
+  </div>
+
+  <script type="module" src="/src/scripts/main.ts"></script>
+</body>
+</html>

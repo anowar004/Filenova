@@ -1,0 +1,47 @@
+#![cfg_attr(
+    all(not(debug_assertions), target_os = "windows"),
+    windows_subsystem = "windows"
+)]
+
+mod commands;
+mod db;
+mod file_manager;
+mod process_manager;
+mod parsers;
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // Initialize database on startup
+            let app_handle = app.handle();
+            db::init_db(app_handle).expect("Failed to initialize database");
+            
+            // Clean up old temp files
+            file_manager::cleanup_temp_files(app_handle).ok();
+            
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_system_profile,
+            commands::validate_input_files,
+            commands::start_conversion,
+            commands::cancel_conversion,
+            commands::get_conversion_history,
+            commands::open_output_folder,
+            commands::get_format_capabilities,
+            commands::clear_conversion_history,
+            commands::get_config,
+            commands::set_config_value,
+            commands::get_lifetime_stats,
+            commands::get_engine_health,
+            commands::open_path,
+            commands::reset_config,
+            commands::check_for_update
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

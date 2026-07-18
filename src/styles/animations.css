@@ -1,0 +1,103 @@
+/* --- KEYFRAMES --- */
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes orbit1 {
+  0%, 100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-8deg);
+  }
+}
+
+@keyframes orbit2 {
+  0%, 100% {
+    transform: translateY(0) rotate(6deg);
+  }
+  50% {
+    transform: translateY(6px) rotate(6deg);
+  }
+}
+
+@keyframes spin-slow {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes pulse-opacity {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* --- ANIMATION CLASSES --- */
+
+.hero-illustration {
+  /* The whole group floats */
+  animation: float 4.5s ease-in-out infinite;
+}
+
+.orbit-ring {
+  animation: spin-slow 40s linear infinite;
+}
+
+.card-float.c1 {
+  animation: orbit1 4.5s ease-in-out infinite;
+}
+
+.card-float.c2 {
+  animation: orbit2 4.5s ease-in-out infinite;
+  animation-delay: 0.8s;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  animation: pulse-opacity 3s ease-in-out infinite;
+}
+
+.particle.p1 { top: 10%; left: 30%; animation-delay: 0s; }
+.particle.p2 { top: 80%; left: 20%; animation-delay: 1.5s; }
+.particle.p3 { top: 50%; right: 10%; animation-delay: 0.7s; }
+
+.spinner-ring {
+  display: none;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 600ms linear infinite;
+}
+
+.cta-btn.loading .cta-text,
+.cta-btn.loading .cta-icon-wrapper {
+  display: none;
+}
+
+.cta-btn.loading {
+  justify-content: center;
+}
+
+.cta-btn.loading .spinner-ring {
+  display: block;
+}
+
+.progress-icon.pulse {
+  animation: pulse-opacity 2s infinite;
+}
