@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 use tauri::Manager;
 
+#[allow(dead_code)]
 pub fn get_temp_dir(app: &AppHandle, job_id: &str) -> PathBuf {
     let temp = app.path().app_local_data_dir().unwrap().join("temp").join(job_id);
     fs::create_dir_all(&temp).ok();
@@ -43,4 +44,29 @@ pub fn generate_unique_output_path(base_path: &Path) -> PathBuf {
     }
     
     path
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+
+    #[test]
+    fn test_generate_unique_output_path() {
+        let temp_dir = std::env::temp_dir();
+        let base_path = temp_dir.join("filenova_test_file.txt");
+        if base_path.exists() {
+            std::fs::remove_file(&base_path).ok();
+        }
+
+        let path1 = generate_unique_output_path(&base_path);
+        assert_eq!(path1, base_path);
+
+        File::create(&base_path).unwrap();
+
+        let path2 = generate_unique_output_path(&base_path);
+        assert_eq!(path2.file_name().unwrap().to_str().unwrap(), "filenova_test_file_2.txt");
+
+        std::fs::remove_file(&base_path).ok();
+    }
 }

@@ -11,6 +11,16 @@
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
     "core:window:allow-start-dragging",
-    "opener:default"
+    "opener:default",
+    "dialog:default",
+    "fs:default",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        { "sidecar": "binaries/ffmpeg" },
+        { "sidecar": "binaries/magick" },
+        { "sidecar": "binaries/pandoc" }
+      ]
+    }
   ]
 }

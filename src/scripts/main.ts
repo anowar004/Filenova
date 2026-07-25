@@ -19,19 +19,18 @@ async function init() {
   console.log("Capabilities loaded:", { profile, formats, config });
   
   if (profile) {
-    const sysProfileDiv = document.getElementById('about-sys-profile');
-    if (sysProfileDiv) {
-      sysProfileDiv.innerHTML = `
-        <div>CPU: ${profile.cpu?.cores || '?'} Cores / ${profile.cpu?.threads || '?'} Threads</div>
-        <div>RAM: ${profile.ram?.total_gb || '?'} GB Total</div>
-      `;
-    }
+    state.systemProfile = profile;
+  }
+  
+  if (formats) {
+    state.formatCapabilities = formats;
   }
 
   if (config) {
     // Merge config into state where applicable
-    if (config.performance?.memory_limit) {
-      // Just an example mapping, expand as needed
+    const c = config as any;
+    if (c.general?.output_dir !== undefined) {
+      state.outputDir = c.general.output_dir;
     }
   }
 }

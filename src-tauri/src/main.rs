@@ -3,6 +3,8 @@
     windows_subsystem = "windows"
 )]
 
+use tauri::Manager;
+
 mod commands;
 mod db;
 mod file_manager;
@@ -11,6 +13,9 @@ mod parsers;
 
 fn main() {
     tauri::Builder::default()
+        .manage(process_manager::ActiveJobs {
+            children: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
@@ -18,7 +23,8 @@ fn main() {
         .setup(|app| {
             // Initialize database on startup
             let app_handle = app.handle();
-            db::init_db(app_handle).expect("Failed to initialize database");
+            let conn = db::init_db(app_handle).expect("Failed to initialize database");
+            app.manage(db::DbState { conn: std::sync::Mutex::new(conn) });
             
             // Clean up old temp files
             file_manager::cleanup_temp_files(app_handle).ok();

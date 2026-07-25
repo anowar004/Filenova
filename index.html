@@ -23,10 +23,10 @@
     <header class="header" data-tauri-drag-region>
       <div class="header-left">
         <div class="logo-mark" style="background: transparent;">
-          <img src="logo.ico" alt="Filenova Logo" style="width: 250%; height: 250%; object-fit: contain;" />
+          <img src="/logo.ico" alt="Filenova Logo" style="width: 250%; height: 250%; object-fit: contain;" />
         </div>
         <div class="logo-text">
-          <h1>Filenova</h1>
+          <h1>FileNova</h1>
           <span>Intelligent File Converter</span>
         </div>
       </div>
@@ -309,12 +309,6 @@
                     <polyline points="6 9 12 15 18 9"></polyline>
                   </svg>
                 </button>
-                <div class="dropdown-menu" id="format-menu">
-                  <input type="text" id="format-search" placeholder="Search format..." />
-                  <ul class="format-list" id="format-list">
-                    <!-- Dynamically populated -->
-                  </ul>
-                </div>
               </div>
             </section>
           </main>
@@ -322,7 +316,7 @@
           <aside class="right-panel">
             <div class="settings-cards">
 
-              <div class="card compression-card">
+              <div class="card compression-card" id="compression-settings-card">
                 <div class="card-header">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round"
@@ -405,6 +399,13 @@
                     </button>
                   </div>
 
+                  <div class="setting-row toggle-row">
+                    <label>Preserve Metadata</label>
+                    <button class="switch on" id="switch-preserve-metadata" aria-label="Preserve Metadata">
+                      <span class="thumb"></span>
+                    </button>
+                  </div>
+
                 </div>
               </div>
 
@@ -432,7 +433,16 @@
                 <h2>Conversion History</h2>
                 <p>View and manage your past conversions</p>
               </div>
-              <button class="outline-btn" style="color: var(--error); border-color: var(--error);">Clear All</button>
+              <button id="clear-history-btn" class="outline-btn"
+                style="color: var(--error); border-color: var(--error);">Clear All</button>
+            </div>
+
+
+            <div style="margin-top: 16px; width: 100%;">
+              <input type="text" id="history-search" placeholder="Search history by file name..."
+                style="width: 100%; padding: 10px 14px; border-radius: 8px; background: var(--bg-tertiary); border: 1px solid var(--border-default); color: var(--text-primary); font-size: 13px; outline: none; transition: border-color 0.2s;"
+                onfocus="this.style.borderColor='var(--accent-cyan)'"
+                onblur="this.style.borderColor='var(--border-default)'">
             </div>
 
             <div class="history-list" style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px;">
@@ -476,28 +486,122 @@
                 </svg>
                 <p>Drop multiple files here to batch convert</p>
               </div>
-              <div class="batch-list"
+              <div id="batch-list-container" class="batch-list"
                 style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px;">
                 <p style="color: var(--text-secondary); text-align: center;">No files queued for batch conversion.</p>
               </div>
             </div>
-            <aside class="right-panel" style="flex: 2; height: auto;">
+            <aside class="right-panel" style="flex: 2; height: auto; display: flex; flex-direction: column; gap: 20px;">
               <h3>Batch Settings</h3>
-              <!-- Re-use settings UI or link to them -->
-              <p style="color: var(--text-secondary); font-size: 14px; margin-top: 12px;">Settings applied here will
-                affect all files in the queue unless overridden individually.</p>
-              <button class="cta-btn disabled" style="margin-top: auto;">Convert 0 Files</button>
+              <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Settings applied here will affect all
+                files in the batch queue.</p>
+
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                <label style="font-size: 13px; font-weight: 500; color: var(--text-primary);">Target Output
+                  Format</label>
+                <select id="batch-sel-format"
+                  style="width: 100%; padding: 10px; border-radius: 8px; background: var(--bg-tertiary); border: 1px solid var(--border-default); color: var(--text-primary); font-size: 13px; outline: none;">
+                  <option value="">Select Format</option>
+                  <optgroup label="Images">
+                    <option value="png">PNG (Portable Network Graphics)</option>
+                    <option value="jpeg">JPEG (Joint Photographic Experts Group)</option>
+                    <option value="webp">WEBP (Google Web Picture)</option>
+                    <option value="gif">GIF (Graphics Interchange Format)</option>
+                    <option value="bmp">BMP (Bitmap Image)</option>
+                    <option value="tiff">TIFF (Tagged Image File Format)</option>
+                    <option value="svg">SVG (Scalable Vector Graphics)</option>
+                  </optgroup>
+                  <optgroup label="Video">
+                    <option value="mp4">MP4 (MPEG-4 Video)</option>
+                    <option value="avi">AVI (Audio Video Interleave)</option>
+                    <option value="mkv">MKV (Matroska Video)</option>
+                    <option value="webm">WEBM (HTML5 Video)</option>
+                    <option value="mov">MOV (QuickTime Movie)</option>
+                  </optgroup>
+                  <optgroup label="Audio">
+                    <option value="mp3">MP3 (MPEG Layer 3 Audio)</option>
+                    <option value="wav">WAV (Waveform Audio)</option>
+                    <option value="flac">FLAC (Free Lossless Audio Codec)</option>
+                    <option value="aac">AAC (Advanced Audio Coding)</option>
+                  </optgroup>
+                  <optgroup label="Documents">
+                    <option value="pdf">PDF (Portable Document Format)</option>
+                    <option value="docx">DOCX (Microsoft Word)</option>
+                    <option value="txt">TXT (Plain Text)</option>
+                    <option value="md">MD (Markdown)</option>
+                    <option value="html">HTML (HyperText Markup Language)</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                  <label style="font-weight: 500; color: var(--text-primary);">Compression / Quality</label>
+                  <span id="batch-compression-val" style="color: var(--accent-cyan); font-weight: 600;">75%</span>
+                </div>
+                <input type="range" id="batch-compression-slider" min="0" max="100" value="75"
+                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 75%, #1C2C42 75%); -webkit-appearance: none; outline: none; cursor: pointer;">
+              </div>
+
+              <button id="batch-convert-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
+                <span class="cta-text">Convert Files</span>
+                <div class="cta-icon-wrapper">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </div>
+                <div class="spinner-ring"></div>
+              </button>
             </aside>
           </main>
         </div>
 
         <!-- Compression Panel -->
         <div id="panel-compression" class="view-panel">
-          <main class="workspace">
-            <h2>Compression</h2>
-            <div class="drop-zone" style="margin-top: 24px;">
-              <p>Drop a file to compress it without changing format</p>
+          <main class="workspace" style="flex-direction: row; gap: 24px;">
+            <div style="flex: 3; display: flex; flex-direction: column; gap: 16px;">
+              <h2>Compression</h2>
+              <div id="compress-drop-zone" class="drop-zone" style="height: 120px;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                  <path d="M12 12v9"></path>
+                  <path d="M8 17l4 4 4-4"></path>
+                </svg>
+                <p>Drop a file to compress it without changing format</p>
+              </div>
+              <div id="compress-list-container" class="batch-list"
+                style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px;">
+                <p style="color: var(--text-secondary); text-align: center;">No files queued for compression.</p>
+              </div>
             </div>
+            <aside class="right-panel" style="flex: 2; height: auto; display: flex; flex-direction: column; gap: 20px;">
+              <h3>Compression Settings</h3>
+              <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Files will be compressed locally,
+                retaining their original file formats.</p>
+
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                  <label style="font-weight: 500; color: var(--text-primary);">Compression level</label>
+                  <span id="compress-level-val" style="color: var(--accent-cyan); font-weight: 600;">50%</span>
+                </div>
+                <input type="range" id="compress-level-slider" min="0" max="100" value="50"
+                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 50%, #1C2C42 50%); -webkit-appearance: none; outline: none; cursor: pointer;">
+              </div>
+
+              <button id="compress-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
+                <span class="cta-text">Compress Files</span>
+                <div class="cta-icon-wrapper">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </div>
+                <div class="spinner-ring"></div>
+              </button>
+            </aside>
           </main>
         </div>
 
@@ -517,9 +621,14 @@
                 <div class="setting-row">
                   <div>
                     <label style="display: block;">Default Output Directory</label>
-                    <span id="setting-outdir-display" style="font-size: 12px; color: var(--text-secondary);">Not set (defaults to source folder)</span>
+                    <span id="setting-outdir-display" style="font-size: 12px; color: var(--text-secondary);">Not set
+                      (defaults to source folder)</span>
                   </div>
-                  <button id="btn-change-outdir" class="outline-btn">Change</button>
+                  <div style="display: flex; gap: 8px;">
+                    <button id="btn-change-outdir" class="outline-btn">Change</button>
+                    <button id="btn-clear-outdir" class="outline-btn red"
+                      style="color: var(--error); border-color: var(--error); display: none;">Clear</button>
+                  </div>
                 </div>
                 <div class="setting-row toggle-row">
                   <label>Launch at Login</label>
@@ -543,6 +652,18 @@
                   </select>
                 </div>
               </section>
+
+              <section class="step-card">
+                <h3>Converter Panel</h3>
+                <div class="setting-row toggle-row">
+                  <label>Show Compression Settings</label>
+                  <button class="switch on" id="switch-show-compression"><span class="thumb"></span></button>
+                </div>
+                <div class="setting-row toggle-row">
+                  <label>Show Advanced Settings</label>
+                  <button class="switch on" id="switch-show-advanced"><span class="thumb"></span></button>
+                </div>
+              </section>
             </div>
           </main>
         </div>
@@ -550,39 +671,319 @@
         <!-- About Panel -->
         <div id="panel-about" class="view-panel">
           <main class="workspace">
-            <div class="workspace-header">
-              <div class="hero-text">
-                <h2>About Filenova</h2>
-                <p>Version 0.1.0 Beta</p>
+
+            <div class="about-card">
+              <!-- Heading & Description -->
+              <div class="about-section" style="align-items: center; text-align: center;">
+                <div class="about-heading"
+                  style="justify-content: center; align-items: center; gap: 0; margin-bottom: 12px;">
+                  <img src="/logo.ico" alt="FileNova Logo" style="width: 64px; height: 64px; object-fit: contain;" />
+                  <h3
+                    style="font-size: 26px; font-weight: 700; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                    FileNova</h3>
+                </div>
+                <p class="about-desc" style="width: 100%; text-align: center; line-height: 1.6;">
+                  FileNova is a simple, private desktop app that changes your images and documents from one format to
+                  another.
+                  It works completely offline, keeping your files safe on your own device.
+                  Get your files ready to share, print, or open anywhere in seconds.
+                </p>
               </div>
-              <button class="cta-btn">Check for Updates</button>
+
+              <div class="about-divider"></div>
+
+              <!-- How It Works -->
+              <div class="about-section" style="align-items: center;">
+                <div class="about-heading" style="justify-content: center; align-items: center; gap: 8px;">
+                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)"
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="19" r="3"></circle>
+                    <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
+                    <circle cx="18" cy="5" r="3"></circle>
+                  </svg>
+                  <h3>How It Works</h3>
+                </div>
+
+                <div
+                  style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 16px; text-align: center; width: 100%;">
+                  <!-- Left Column: Simple Convert -->
+                  <div
+                    style="display: flex; flex-direction: column; align-items: center; gap: 8px; border-right: 1px solid var(--border-default); padding-right: 12px;">
+                    <h4
+                      style="font-size: 13px; font-weight: 600; color: var(--accent-cyan); margin: 0; text-align: center; width: 100%;">
+                      Simple Convert</h4>
+                    <p
+                      style="font-size: 11px; color: var(--text-secondary); margin: 0 0 12px 0; text-align: center; width: 100%;">
+                      Convert a single file quickly in a few simple clicks.</p>
+                    <div class="about-steps"
+                      style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start; width: fit-content; margin: 0 auto;">
+                      <div class="about-step">
+                        <span class="step-num">1</span>
+                        <p><span class="step-lead">Select</span> a file from your device.</p>
+                      </div>
+                      <div class="about-step">
+                        <span class="step-num">2</span>
+                        <p><span class="step-lead">Choose</span> the output format.</p>
+                      </div>
+                      <div class="about-step">
+                        <span class="step-num">3</span>
+                        <p><span class="step-lead">Convert</span> and get your new file.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right Column: Batch Convert -->
+                  <div
+                    style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
+                    <h4
+                      style="font-size: 13px; font-weight: 600; color: var(--accent-cyan); margin: 0; text-align: center; width: 100%;">
+                      Batch Convert</h4>
+                    <p
+                      style="font-size: 11px; color: var(--text-secondary); margin: 0 0 12px 0; text-align: center; width: 100%;">
+                      Convert multiple files in one go to save time.</p>
+                    <div class="about-steps"
+                      style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start; width: fit-content; margin: 0 auto;">
+                      <div class="about-step">
+                        <span class="step-num">1</span>
+                        <p><span class="step-lead">Drag</span> multiple files together.</p>
+                      </div>
+                      <div class="about-step">
+                        <span class="step-num">2</span>
+                        <p><span class="step-lead">Set</span> your target formats.</p>
+                      </div>
+                      <div class="about-step">
+                        <span class="step-num">3</span>
+                        <p><span class="step-lead">Process</span> all changes at once.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="about-divider"></div>
+
+              <!-- System Resources -->
+              <div class="about-section">
+                <div class="about-heading" style="justify-content: center; align-items: center; gap: 8px; width: 100%;">
+                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)"
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="2" />
+                    <rect x="9" y="9" width="6" height="6" />
+                    <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
+                  </svg>
+                  <h3>System Resources</h3>
+                </div>
+                <div id="about-sys-profile"
+                  style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px;">
+
+                  <!-- CPU Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015);">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="4" width="16" height="16" rx="2" />
+                        <rect x="9" y="9" width="6" height="6" />
+                        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
+                      </svg>
+                      Processor (CPU)
+                    </div>
+                    <div id="sys-cpu-model" style="font-size: 13px; margin-top: 8px; font-weight: 500;">Loading...</div>
+                    <div id="sys-cpu-threads" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                      Loading...</div>
+                  </div>
+
+                  <!-- GPU Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); position: relative;">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px; justify-content: space-between;">
+                      <span style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)"
+                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                          <line x1="8" y1="21" x2="16" y2="21" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                        Graphics (GPU)
+                      </span>
+                      <span id="sys-gpu-badge"
+                        style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; display: inline-block;"></span>
+                    </div>
+                    <div id="sys-gpu-name" style="font-size: 13px; margin-top: 8px; font-weight: 500;">Loading...</div>
+                    <div id="sys-gpu-sub" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                      Loading...</div>
+                  </div>
+
+                  <!-- RAM Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015);">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px; justify-content: space-between;">
+                      <span style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-teal)"
+                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 19h12v2H6zm0-16h12v2H6zm0 4h12v10H6z" />
+                        </svg>
+                        Memory (RAM)
+                      </span>
+                      <span style="font-size: 11px; color: var(--text-secondary);"><span id="sys-ram-used"
+                          style="color: var(--text-primary); font-weight: 500;">0</span> / <span
+                          id="sys-ram-total">0</span></span>
+                    </div>
+                    <div
+                      style="width: 100%; height: 6px; background: var(--bg-primary); border-radius: 3px; margin-top: 12px; overflow: hidden; border: 1px solid var(--border-default);">
+                      <div id="sys-ram-bar"
+                        style="width: 0%; height: 100%; background: var(--accent-teal); border-radius: 3px; transition: width 0.5s ease;">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Disk Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015);">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px; justify-content: space-between;">
+                      <span style="display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)"
+                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                          <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                          <line x1="6" y1="6" x2="6.01" y2="6" />
+                          <line x1="6" y1="18" x2="6.01" y2="18" />
+                        </svg>
+                        Storage (Disk)
+                      </span>
+                      <span style="font-size: 11px; color: var(--text-secondary);">Free: <span id="sys-disk-free"
+                          style="color: var(--text-primary); font-weight: 500;">0</span> / <span
+                          id="sys-disk-total">0</span></span>
+                    </div>
+                    <div
+                      style="width: 100%; height: 6px; background: var(--bg-primary); border-radius: 3px; margin-top: 12px; overflow: hidden; border: 1px solid var(--border-default);">
+                      <div id="sys-disk-bar"
+                        style="width: 0%; height: 100%; background: var(--accent-blue); border-radius: 3px; transition: width 0.5s ease;">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- OS Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015);">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M12 3v18M3 12h18" />
+                      </svg>
+                      Operating System
+                    </div>
+                    <div id="sys-os-name" style="font-size: 13px; margin-top: 8px; font-weight: 500;">Loading...</div>
+                    <div id="sys-os-sub" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                      Loading...</div>
+                  </div>
+
+                  <!-- Runtime Info -->
+                  <div class="sys-info-card"
+                    style="padding: 12px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015);">
+                    <div
+                      style="font-weight: 600; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                      </svg>
+                      Application Runtime
+                    </div>
+                    <div id="sys-runtime-tauri" style="font-size: 13px; margin-top: 8px; font-weight: 500;">Loading...
+                    </div>
+                    <div id="sys-runtime-sub" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                      Loading...</div>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="about-divider"></div>
+
+              <!-- Binary Health Check -->
+              <div class="about-section" style="align-items: center; text-align: center;">
+                <div style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; width: 100%;">
+                  <div class="about-heading" style="margin: 0; justify-content: center; align-items: center; gap: 8px; display: flex;">
+                    <svg id="health-check-icon" class="about-icon" width="20" height="20" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.8 17 5 19 5a1 1 0 0 1 1 1z"></path>
+                      <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                    <h3 style="margin: 0;">Binary Health Check</h3>
+                  </div>
+                  <div id="health-status-pill" class="health-status-pill checking" style="position: absolute; right: 0;">
+                    <span class="status-dot-pill"></span>
+                    <span class="status-label">Checking...</span>
+                  </div>
+                </div>
+                <p class="about-desc" style="margin-top: 0; margin-bottom: 16px; text-align: center; width: 100%;">
+                  We run a quick check to make sure everything needed to convert your files is ready to go.
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 16px;">
+                  <!-- FFmpeg Card -->
+                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span id="engine-ffmpeg-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">FFmpeg</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
+                      <span id="engine-ffmpeg-version" style="color: var(--text-secondary);">Checking...</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-ffmpeg-status">Checking</span>)</span>
+                    </div>
+                  </div>
+
+                  <!-- ImageMagick Card -->
+                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span id="engine-magick-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">ImageMagick</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
+                      <span id="engine-magick-version" style="color: var(--text-secondary);">Checking...</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-magick-status">Checking</span>)</span>
+                    </div>
+                  </div>
+
+                  <!-- Pandoc Card -->
+                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span id="engine-pandoc-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Pandoc</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
+                      <span id="engine-pandoc-version" style="color: var(--text-secondary);">Checking...</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-pandoc-status">Checking</span>)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Section -->
+              <div class="about-divider" style="margin-top: 24px;"></div>
+              <div class="about-footer">
+                <div class="developer-credit">
+                  <span class="dev-label">Developed by</span>
+                  <a href="https://www.linkedin.com/in/anowar-hossain-6766aa1b5" target="_blank" class="dev-name-link"
+                    id="dev-linkedin-link" aria-label="LinkedIn Profile">
+                    <span class="dev-name">Anowar Hossain</span>
+                    <svg class="linkedin-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+                      <rect x="2" y="9" width="4" height="12"></rect>
+                      <circle cx="4" cy="4" r="2"></circle>
+                    </svg>
+                  </a>
+                </div>
+                <div class="app-version">Version 1.0.0</div>
+              </div>
             </div>
-
-            <section class="step-card">
-              <h3>System Resources</h3>
-              <div id="about-sys-profile"
-                style="color: var(--text-secondary); margin-top: 12px; font-family: monospace;">
-                Loading...
-              </div>
-            </section>
-
-            <section class="step-card" style="margin-top: 24px;">
-              <h3>Binary Health Check</h3>
-              <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--success);"></span>
-                  <span>FFmpeg — Detected</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--success);"></span>
-                  <span>ImageMagick — Detected</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--error);"></span>
-                  <span>Pandoc — Not Found</span>
-                </div>
-              </div>
-            </section>
           </main>
         </div>
       </div>
@@ -649,32 +1050,31 @@
       </div>
     </footer>
 
-    <!-- Progress Overlay (Hidden by default) -->
-    <div id="progress-overlay" class="progress-overlay hidden">
-      <div class="progress-card">
-        <div class="progress-icon pulse">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
+
+
+    <!-- Format Selection Modal Popup -->
+    <div id="format-modal" class="modal-overlay">
+      <div class="modal-container format-modal-container">
+        <div class="modal-header">
+          <h3>Select Output Format</h3>
+          <button id="format-modal-close" class="icon-btn" aria-label="Close select format modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-        <h3>Converting files...</h3>
-        <p id="progress-filename" class="muted">video.mp4</p>
-        <div class="progress-bar-container">
-          <div class="progress-bar-track">
-            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+        <div class="modal-body">
+          <div class="search-container">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="format-modal-search" placeholder="Search format (e.g., png, pdf, mp4)..." autocomplete="off" />
           </div>
-          <span id="progress-percent">0%</span>
-        </div>
-        <div class="progress-stats">
-          <span id="progress-count">0/0 files</span>
-          <span id="progress-speed">--</span>
-          <span id="progress-eta">--</span>
-        </div>
-        <div style="display: flex; gap: 12px; margin-top: 24px;">
-          <button id="progress-cancel-btn" class="outline-btn red" style="flex: 1;">Close</button>
-          <button id="progress-open-folder-btn" class="cta-btn hidden" style="flex: 1;">Open Folder</button>
+          <ul class="format-list" id="format-modal-list">
+            <!-- Dynamically populated -->
+          </ul>
         </div>
       </div>
     </div>

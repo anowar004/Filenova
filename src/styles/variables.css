@@ -14,6 +14,7 @@
   --accent-purple: #6E4CFF;
   --accent-blue: #2E8BFF;
   --accent-teal: #00D6B5;
+  --error: #E5484D;
   --accent-gradient: linear-gradient(90deg, #00D9FF 0%, #6E4CFF 100%);
   --slider-gradient: linear-gradient(90deg, #00D9FF 0%, #2E8BFF 100%);
 }

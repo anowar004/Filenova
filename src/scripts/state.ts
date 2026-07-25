@@ -1,4 +1,3 @@
-import { getSystemProfile } from './commands.js';
 
 export interface SelectedFile {
   path: string;
@@ -12,6 +11,9 @@ export interface SelectedFile {
   dimensions?: { width: number; height: number };
   duration_seconds?: number;
   page_count?: number;
+  progress?: number;
+  status?: 'waiting' | 'processing' | 'completed' | 'failed';
+  output_path?: string;
 }
 
 export interface AppState {
@@ -49,6 +51,8 @@ export interface AppState {
   
   advancedOpen: boolean;
   dropdownOpen: boolean;
+  showCompression: boolean;
+  showAdvanced: boolean;
 }
 
 const initialState: AppState = {
@@ -85,7 +89,9 @@ const initialState: AppState = {
   formatCapabilities: null,
   
   advancedOpen: false,
-  dropdownOpen: false
+  dropdownOpen: false,
+  showCompression: true,
+  showAdvanced: true
 };
 
 type Listener = (value: any, path: string) => void;
@@ -123,9 +129,3 @@ function createReactiveProxy<T extends object>(obj: T, path: string = ''): T {
 }
 
 export const state = createReactiveProxy<AppState>({ ...initialState });
-
-// Compatibility shim so ui.ts doesn't break immediately while we refactor
-export const appStore = {
-  get: (key: string) => (state as any)[key],
-  set: (key: string, value: any) => { (state as any)[key] = value; }
-};

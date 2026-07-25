@@ -1,0 +1,2 @@
+ImageMagick is licensed under the ImageMagick License.
+See https://imagemagick.org/script/license.php for full license text.

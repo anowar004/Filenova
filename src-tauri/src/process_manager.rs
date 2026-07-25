@@ -1,6 +1,12 @@
-use tauri::{AppHandle, Emitter};
-use tauri_plugin_shell::{ShellExt, process::CommandEvent};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_shell::{ShellExt, process::{CommandEvent, CommandChild}};
 use serde_json::Value;
+use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+
+pub struct ActiveJobs {
+    pub children: Arc<Mutex<HashMap<String, Vec<CommandChild>>>>,
+}
 
 pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, String> {
     let job_id = job.get("id").and_then(|v| v.as_str()).unwrap_or_else(|| "job_unknown").to_string();
@@ -12,99 +18,459 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
         return Ok(job_id);
     }
     
-    // We spawn a detached task to run the conversions sequentially for now
+    // Make sure job is registered in active jobs map on spawn
+    {
+        let active_jobs = app.state::<ActiveJobs>();
+        active_jobs.children.lock().unwrap().insert(job_id.clone(), Vec::new());
+    }
+
     let app_clone = app.clone();
     let j_id = job_id.clone();
     let j_clone = job.clone();
     
     tauri::async_runtime::spawn(async move {
-        let total_files = files.len() as f64;
-        let mut completed_files = 0.0;
-        let mut output_files_list = Vec::new();
-        let mut has_errors = false;
-        let mut last_error = None;
+        let total_files = files.len();
+        let file_progresses = Arc::new(Mutex::new(vec![0.0; total_files]));
+        let output_files_list = Arc::new(Mutex::new(Vec::new()));
+        let has_errors = Arc::new(Mutex::new(false));
+        let last_error = Arc::new(Mutex::new(None));
+        
+        let config = crate::commands::get_config(app_clone.clone()).await.unwrap_or_else(|_| serde_json::json!({}));
+        let max_concurrent = config.pointer("/performance/max_concurrent")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(4) as usize;
+        let hw_accel = config.pointer("/performance/hw_accel")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true);
+            
+        let semaphore = Arc::new(tokio::sync::Semaphore::new(max_concurrent));
+        let mut tasks = Vec::new();
+        
         let start_time = std::time::Instant::now();
         
-        for file_val in &files {
-            let input_path = file_val.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let mut output_path = j_clone.get("outputDir").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        for (index, file_val) in files.iter().enumerate() {
+            let app_c = app_clone.clone();
+            let sem = semaphore.clone();
+            let j_id_c = j_id.clone();
+            let j_c = j_clone.clone();
+            let file_val_c = file_val.clone();
             
-            // If outputDir is empty, default to input's parent dir
-            if output_path.is_empty() {
-                if let Some(parent) = std::path::Path::new(&input_path).parent() {
-                    output_path = parent.to_string_lossy().to_string();
-                }
-            }
+            let file_progresses_c = file_progresses.clone();
+            let output_files_list_c = output_files_list.clone();
+            let has_errors_c = has_errors.clone();
+            let last_error_c = last_error.clone();
             
-            let ext = j_clone.get("outputFormat").and_then(|v| v.as_str()).unwrap_or("out");
-            let file_name = std::path::Path::new(&input_path).file_stem().unwrap_or_default().to_string_lossy();
-            let final_out = std::path::Path::new(&output_path).join(format!("{}_converted.{}", file_name, ext));
+            let total_files_f = total_files as f64;
             
-            // Choose binary based on format
-            let converter = match ext.to_lowercase().as_str() {
-                "pdf" | "docx" | "txt" => "pandoc",
-                "mp4" | "mp3" | "avi" => "ffmpeg",
-                _ => "magick"
-            };
-            
-            let mut cmd = app_clone.shell().sidecar(converter).unwrap();
-            
-            if converter == "magick" {
-                cmd = cmd.arg("convert").arg(&input_path);
-                if let Some(comp) = j_clone.get("compression").and_then(|v| v.as_i64()) {
-                    let q = 100 - comp;
-                    cmd = cmd.arg("-quality").arg(q.to_string());
-                }
-                cmd = cmd.arg(final_out.to_string_lossy().to_string());
-            } else if converter == "ffmpeg" {
-                cmd = cmd.args(["-i", &input_path, "-y", &final_out.to_string_lossy().to_string()]);
-            } else {
-                // pandoc
-                cmd = cmd.args([&input_path, "-o", &final_out.to_string_lossy().to_string()]);
-            }
-            
-            // Emit start for this file
-            let _ = app_clone.emit(&format!("progress_{}", j_id), serde_json::json!({
-                "progress": (completed_files / total_files) * 100.0,
-                "status": "converting",
-                "current_file": input_path
-            }));
-            
-            // Execute and stream
-            if let Ok((mut rx, _child)) = cmd.spawn() {
-                while let Some(event) = rx.recv().await {
-                    if let CommandEvent::Stderr(line) = event {
-                        let text = String::from_utf8_lossy(&line);
-                        // Stub parsing, just emit
-                        let _ = app_clone.emit(&format!("progress_{}", j_id), serde_json::json!({
-                            "progress": (completed_files / total_files) * 100.0,
-                            "status": "converting",
-                            "log": text.to_string()
-                        }));
+            let task = tokio::spawn(async move {
+                // Acquire permit from the semaphore to bound concurrency
+                let _permit = match sem.acquire().await {
+                    Ok(p) => p,
+                    Err(_) => return,
+                };
+                
+                // Check cancellation
+                {
+                    let is_active = app_c.state::<ActiveJobs>().children.lock().unwrap().contains_key(&j_id_c);
+                    if !is_active {
+                        *has_errors_c.lock().unwrap() = true;
+                        *last_error_c.lock().unwrap() = Some("Conversion cancelled by user".to_string());
+                        return;
                     }
                 }
-                // Check if final_out exists
-                if final_out.exists() {
-                    output_files_list.push(serde_json::json!({
-                        "path": final_out.to_string_lossy().to_string(),
-                        "size": final_out.metadata().map(|m| m.len()).unwrap_or(0)
-                    }));
-                } else {
-                    has_errors = true;
-                    last_error = Some(format!("Failed to create output file {}", final_out.display()));
+                
+                let input_path = file_val_c.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let mut output_path = j_c.get("outputDir").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                
+                if output_path.is_empty() {
+                    if let Some(parent) = std::path::Path::new(&input_path).parent() {
+                        output_path = parent.to_string_lossy().to_string();
+                    }
                 }
-            } else {
-                has_errors = true;
-                last_error = Some(format!("Failed to spawn {}", converter));
-            }
+                
+                let ext_raw = j_c.get("outputFormat").and_then(|v| v.as_str()).unwrap_or("out");
+                let ext = if ext_raw == "original" {
+                    std::path::Path::new(&input_path)
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or("out")
+                } else {
+                    ext_raw
+                };
+                
+                // Naming preference logic (Tasks 2.3 & 2.4)
+                let naming = j_c.get("naming").and_then(|v| v.as_str()).unwrap_or("original");
+                let naming_pattern = j_c.get("namingPattern").and_then(|v| v.as_str()).unwrap_or("{name}_converted.{ext}");
+                let file_stem = std::path::Path::new(&input_path).file_stem().unwrap_or_default().to_string_lossy().to_string();
+                
+                let target_filename = match naming {
+                    "original" => format!("{}.{}", file_stem, ext),
+                    "suffix" => {
+                        let sep = naming_pattern
+                            .replace("{name}", "")
+                            .replace("{ext}", "");
+                        format!("{}{}{}", file_stem, sep, ext)
+                    }
+                    "prefix" => {
+                        let sep = naming_pattern
+                            .replace("{name}", "")
+                            .replace("{ext}", "");
+                        format!("{}{}{}", sep, file_stem, ext)
+                    }
+                    "custom" => {
+                        naming_pattern
+                            .replace("{name}", &file_stem)
+                            .replace("{ext}", ext)
+                    }
+                    _ => format!("{}_converted.{}", file_stem, ext),
+                };
+                
+                let base_out = std::path::Path::new(&output_path).join(target_filename);
+                let final_out = crate::file_manager::generate_unique_output_path(&base_out);
+                
+                // Extended format to engine mapping
+                let input_ext = std::path::Path::new(&input_path)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
+                let is_input_image = matches!(input_ext.as_str(), "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "tiff" | "svg" | "heic" | "avif");
+                
+                let converter = match ext.to_lowercase().as_str() {
+                    "mp4" | "avi" | "mkv" | "mov" | "webm" | "flv" | "wmv" | "m4v" => Ok("ffmpeg"),
+                    "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "wma" | "opus" | "aiff" | "alac" | "ac3" => Ok("ffmpeg"),
+                    "pdf" if is_input_image => Ok("magick"),
+                    "pdf" | "docx" | "txt" | "md" | "html" | "odt" | "rtf" | "epub" | "pptx" => Ok("pandoc"),
+                    "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "tiff" | "svg" | "heic" | "ico" | "cur" | "avif" | "psd" | "psb" => Ok("magick"),
+                    _ => Err(format!("Unsupported format: .{}", ext)),
+                };
+                
+                let converter = match converter {
+                    Ok(c) => c,
+                    Err(e) => {
+                        *has_errors_c.lock().unwrap() = true;
+                        *last_error_c.lock().unwrap() = Some(e);
+                        return;
+                    }
+                };
+                
+                let cmd_res = app_c.shell().sidecar(converter);
+                let mut cmd = match cmd_res {
+                    Ok(c) => c,
+                    Err(e) => {
+                        *has_errors_c.lock().unwrap() = true;
+                        *last_error_c.lock().unwrap() = Some(format!("Conversion engine '{}' not found: {}", converter, e));
+                        return;
+                    }
+                };
+                
+                let compression = j_c.get("compression").and_then(|v| v.as_f64()).unwrap_or(75.0);
+                let preserve_metadata = j_c.get("preserveMetadata").and_then(|v| v.as_bool()).unwrap_or(true);
+                
+                if converter == "magick" {
+                    if !hw_accel {
+                        cmd = cmd.env("MAGICK_OCL_DEVICE", "OFF");
+                    }
+                    cmd = cmd.arg("-monitor").arg(&input_path);
+                    
+                    if !preserve_metadata {
+                        cmd = cmd.arg("-strip");
+                    }
+                    
+                    let q = 100.0 - compression;
+                    cmd = cmd.arg("-quality").arg(format!("{}", q as i32));
+                    
+                    if let Some(resize) = j_c.get("resize") {
+                        let w = resize.get("width").and_then(|v| v.as_i64());
+                        let h = resize.get("height").and_then(|v| v.as_i64());
+                        let maintain = resize.get("maintainAspect").and_then(|v| v.as_bool()).unwrap_or(true);
+                        
+                        match (w, h) {
+                            (Some(width), Some(height)) => {
+                                let arg = if maintain { format!("{}x{}", width, height) } else { format!("{}x{}!", width, height) };
+                                cmd = cmd.arg("-resize").arg(arg);
+                            }
+                            (Some(width), None) => { cmd = cmd.arg("-resize").arg(format!("{}", width)); }
+                            (None, Some(height)) => { cmd = cmd.arg("-resize").arg(format!("x{}", height)); }
+                            _ => {}
+                        }
+                    }
+                    
+                    if let Some(watermark) = j_c.get("watermark") {
+                        if watermark.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+                            let text = watermark.get("text").and_then(|v| v.as_str()).unwrap_or("Filenova");
+                            let pos = watermark.get("position").and_then(|v| v.as_str()).unwrap_or("bottom-right");
+                            let opacity = watermark.get("opacity").and_then(|v| v.as_f64()).unwrap_or(50.0) / 100.0;
+                            let size = watermark.get("fontSize").and_then(|v| v.as_i64()).unwrap_or(24);
+                            
+                            let gravity = match pos {
+                                "center" => "Center",
+                                "bottom-right" => "SouthEast",
+                                "bottom-left" => "SouthWest",
+                                "top-right" => "NorthEast",
+                                "top-left" => "NorthWest",
+                                _ => "SouthEast"
+                            };
+                            
+                            cmd = cmd.arg("-gravity").arg(gravity)
+                                .arg("-fill").arg(format!("rgba(255,255,255,{})", opacity))
+                                .arg("-pointsize").arg(format!("{}", size))
+                                .arg("-annotate").arg("+10+10").arg(text);
+                        }
+                    }
+                    
+                    cmd = cmd.arg(final_out.to_string_lossy().to_string());
+                } else if converter == "ffmpeg" {
+                    if hw_accel {
+                        cmd = cmd.arg("-hwaccel").arg("auto");
+                    }
+                    cmd = cmd.arg("-i").arg(&input_path);
+                    
+                    let is_video = match ext.to_lowercase().as_str() {
+                        "mp4" | "avi" | "mkv" | "mov" | "webm" | "flv" | "wmv" | "m4v" => true,
+                        _ => false,
+                    };
+                    
+                    let mut vf_filters = Vec::new();
+                    
+                    if is_video {
+                        let crf = 28 - ((compression / 100.0) * 10.0) as i32;
+                        cmd = cmd.args(["-crf", &crf.to_string(), "-preset", "medium"]);
+                        
+                        if let Some(resize) = j_c.get("resize") {
+                            let w = resize.get("width").and_then(|v| v.as_i64());
+                            let h = resize.get("height").and_then(|v| v.as_i64());
+                            let maintain = resize.get("maintainAspect").and_then(|v| v.as_bool()).unwrap_or(true);
+                            
+                            match (w, h) {
+                                (Some(width), Some(height)) => {
+                                    let arg = if maintain { format!("scale={}:{}:force_original_aspect_ratio=decrease", width, height) } else { format!("scale={}:{}", width, height) };
+                                    vf_filters.push(arg);
+                                }
+                                (Some(width), None) => { vf_filters.push(format!("scale={}:-2", width)); }
+                                (None, Some(height)) => { vf_filters.push(format!("scale=-2:{}", height)); }
+                                _ => {}
+                            }
+                        }
+                        
+                        if let Some(watermark) = j_c.get("watermark") {
+                            if watermark.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+                                let text = watermark.get("text").and_then(|v| v.as_str()).unwrap_or("Filenova");
+                                let pos = watermark.get("position").and_then(|v| v.as_str()).unwrap_or("bottom-right");
+                                let opacity = watermark.get("opacity").and_then(|v| v.as_f64()).unwrap_or(50.0) / 100.0;
+                                let size = watermark.get("fontSize").and_then(|v| v.as_i64()).unwrap_or(24);
+                                
+                                let x_y = match pos {
+                                    "center" => "(w-tw)/2:(h-th)/2",
+                                    "bottom-right" => "w-tw-10:h-th-10",
+                                    "bottom-left" => "10:h-th-10",
+                                    "top-right" => "w-tw-10:10",
+                                    "top-left" => "10:10",
+                                    _ => "w-tw-10:h-th-10"
+                                };
+                                
+                                #[cfg(target_os = "windows")]
+                                let font_opt = if std::path::Path::new("C:/Windows/Fonts/arial.ttf").exists() {
+                                    ":fontfile='C:/Windows/Fonts/arial.ttf'".to_string()
+                                } else {
+                                    "".to_string()
+                                };
+                                #[cfg(not(target_os = "windows"))]
+                                let font_opt = "".to_string();
+                                
+                                let escaped_text = text
+                                    .replace('\\', "\\\\")
+                                    .replace('\'', "\\'")
+                                    .replace(':', "\\:");
+                                let drawtext = format!(
+                                    "drawtext=text='{}':fontcolor=white@{:0.2}:fontsize={}{}:x={}:y={}",
+                                    escaped_text, opacity, size, font_opt, x_y.split(':').nth(0).unwrap(), x_y.split(':').nth(1).unwrap()
+                                );
+                                vf_filters.push(drawtext);
+                            }
+                        }
+                        
+                        if !vf_filters.is_empty() {
+                            cmd = cmd.arg("-vf").arg(vf_filters.join(","));
+                        }
+                    } else {
+                        let bitrate = (320.0 - (compression / 100.0 * 256.0)) as i32;
+                        cmd = cmd.args(["-b:a", &format!("{}k", bitrate)]);
+                    }
+                    
+                    if preserve_metadata {
+                        cmd = cmd.arg("-map_metadata").arg("0");
+                    } else {
+                        cmd = cmd.args(["-map_metadata", "-1", "-map_chapters", "-1"]);
+                    }
+                    
+                    cmd = cmd.args(["-y", &final_out.to_string_lossy().to_string()]);
+                } else {
+                    let input_ext = std::path::Path::new(&input_path)
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or("")
+                        .to_string();
+                    if !input_ext.is_empty() {
+                        cmd = cmd.arg("-f").arg(&input_ext);
+                    }
+                    if !ext.is_empty() {
+                        cmd = cmd.arg("-t").arg(ext);
+                    }
+                    cmd = cmd.args([&input_path, "-o", &final_out.to_string_lossy().to_string()]);
+                }
+                
+                // Emit start
+                let agg_progress = {
+                    let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
+                    (sum / total_files_f) * 100.0
+                };
+                let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
+                    "progress": agg_progress,
+                    "status": "converting",
+                    "current_file": input_path.clone()
+                }));
+                
+                if let Ok((mut rx, child)) = cmd.spawn() {
+                    // Register child
+                    {
+                        if let Some(children) = app_c.state::<ActiveJobs>().children.lock().unwrap().get_mut(&j_id_c) {
+                            children.push(child);
+                        }
+                    }
+                    
+                    let mut ffmpeg_parser = crate::parsers::ffmpeg::FfmpegParser::new();
+                    let magick_parser = crate::parsers::magick::MagickParser::new();
+                    
+                    let file_timeout = std::time::Duration::from_secs(600);
+                    loop {
+                        let result = tokio::time::timeout(file_timeout, rx.recv()).await;
+                        match result {
+                            Ok(Some(event)) => {
+                                let line_text = match event {
+                                    CommandEvent::Stderr(line) => Some(String::from_utf8_lossy(&line).to_string()),
+                                    CommandEvent::Stdout(line) => Some(String::from_utf8_lossy(&line).to_string()),
+                                    CommandEvent::Terminated(_) => break,
+                                    _ => None,
+                                };
+
+                                if let Some(text) = line_text {
+                                    let mut file_pct = 50.0;
+                                    let mut speed = None;
+                                    let mut eta = None;
+                                    
+                                    if converter == "ffmpeg" {
+                                        let (pct_opt, spd_opt, eta_opt) = ffmpeg_parser.parse_line(&text);
+                                        if let Some(pct) = pct_opt { file_pct = pct; }
+                                        speed = spd_opt;
+                                        eta = eta_opt;
+                                    } else if converter == "magick" {
+                                        if let Some(pct) = magick_parser.parse_line(&text) { file_pct = pct; }
+                                        else { file_pct = 50.0; }
+                                    } else {
+                                        file_pct = 50.0;
+                                    }
+                                    
+                                    // Update this file's progress
+                                    {
+                                        file_progresses_c.lock().unwrap()[index] = file_pct;
+                                    }
+                                    
+                                    let agg_progress = {
+                                        let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
+                                        (sum / total_files_f) * 100.0
+                                    };
+                                    
+                                    let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
+                                        "progress": agg_progress.clamp(0.0, 100.0),
+                                        "status": "converting",
+                                        "current_file": input_path.clone(),
+                                        "speed": speed,
+                                        "eta": eta,
+                                        "log": text
+                                    }));
+                                }
+                            }
+                            Ok(None) => break,
+                            Err(_) => {
+                                *has_errors_c.lock().unwrap() = true;
+                                *last_error_c.lock().unwrap() = Some("Conversion timed out after 10 minutes".to_string());
+                                if let Some(children) = app_c.state::<ActiveJobs>().children.lock().unwrap().get_mut(&j_id_c) {
+                                    for child in children.drain(..) {
+                                        let _ = child.kill();
+                                    }
+                                }
+                                if final_out.exists() { let _ = std::fs::remove_file(&final_out); }
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // Check cancellation
+                    let was_cancelled = {
+                        let has_key = app_c.state::<ActiveJobs>().children.lock().unwrap().contains_key(&j_id_c);
+                        !has_key
+                    };
+                    
+                    if was_cancelled {
+                        if final_out.exists() { let _ = std::fs::remove_file(&final_out); }
+                        *has_errors_c.lock().unwrap() = true;
+                        *last_error_c.lock().unwrap() = Some("Conversion cancelled by user".to_string());
+                        return;
+                    }
+                    
+                    if final_out.exists() {
+                        // Mark file complete (100%)
+                        {
+                            file_progresses_c.lock().unwrap()[index] = 100.0;
+                        }
+                        output_files_list_c.lock().unwrap().push(serde_json::json!({
+                            "path": final_out.to_string_lossy().to_string(),
+                            "size": final_out.metadata().map(|m| m.len()).unwrap_or(0)
+                        }));
+                    } else {
+                        *has_errors_c.lock().unwrap() = true;
+                        *last_error_c.lock().unwrap() = Some(format!("Failed to create output file {}", final_out.display()));
+                    }
+                } else {
+                    *has_errors_c.lock().unwrap() = true;
+                    *last_error_c.lock().unwrap() = Some(format!("Failed to spawn {}", converter));
+                }
+            });
             
-            completed_files += 1.0;
+            tasks.push(task);
         }
         
+        // Wait for all concurrent tasks to finish
+        for t in tasks {
+            let _ = t.await;
+        }
+        
+        // Remove from active registry
+        {
+            app_clone.state::<ActiveJobs>().children.lock().unwrap().remove(&j_id);
+        }
+
         let duration_ms = start_time.elapsed().as_millis() as i64;
-        let final_status = if has_errors && output_files_list.is_empty() { "failed" } else if has_errors { "partial" } else { "completed" };
+        let is_cancelled = last_error.lock().unwrap().as_deref() == Some("Conversion cancelled by user");
+        
+        let errs = has_errors.lock().unwrap();
+        let out_list = output_files_list.lock().unwrap();
+        
+        let final_status = if is_cancelled {
+            "cancelled"
+        } else if *errs && out_list.is_empty() {
+            "failed"
+        } else if *errs {
+            "partial"
+        } else {
+            "completed"
+        };
         
         let ext = j_clone.get("outputFormat").and_then(|v| v.as_str()).unwrap_or("out");
+        
+        let err_msg = last_error.lock().unwrap().clone();
+        
         crate::db::insert_history(
             &app_clone,
             &j_id,
@@ -114,14 +480,15 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
             j_clone.clone(),
             final_status,
             Some(duration_ms),
-            serde_json::json!(output_files_list),
-            last_error,
+            serde_json::json!(*out_list),
+            err_msg,
         ).unwrap_or_else(|e| println!("Failed to insert history: {}", e));
         
-        // Final complete emission
+        // Final complete emission with output files
         let _ = app_clone.emit(&format!("progress_{}", j_id), serde_json::json!({
             "progress": 100.0,
-            "status": final_status
+            "status": final_status,
+            "output_files": serde_json::json!(*out_list)
         }));
     });
 
