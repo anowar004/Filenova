@@ -38,4 +38,5 @@ Ensure you have the following installed on your system:
 3. Build the production application bundle:
    ```bash
    npm run tauri build
+   
    ```
