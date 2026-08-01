@@ -188,3 +188,10 @@ pub fn clear_history(app: &AppHandle) -> Result<()> {
     conn.execute("DELETE FROM conversions", [])?;
     Ok(())
 }
+
+pub fn delete_history_item(app: &AppHandle, id: &str) -> Result<()> {
+    let state = app.state::<DbState>();
+    let conn = state.conn.lock().unwrap();
+    conn.execute("DELETE FROM conversions WHERE id = ?1", rusqlite::params![id])?;
+    Ok(())
+}

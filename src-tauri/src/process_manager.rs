@@ -48,7 +48,14 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
         
         let start_time = std::time::Instant::now();
         
-        for (index, file_val) in files.iter().enumerate() {
+        let merge_to_single_document = j_clone.get("mergeToSingleDocument").and_then(|v| v.as_bool()).unwrap_or(false);
+        let loop_files = if merge_to_single_document && !files.is_empty() {
+            vec![files[0].clone()]
+        } else {
+            files.clone()
+        };
+        
+        for (index, file_val) in loop_files.iter().enumerate() {
             let app_c = app_clone.clone();
             let sem = semaphore.clone();
             let j_id_c = j_id.clone();
@@ -101,7 +108,16 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                 // Naming preference logic (Tasks 2.3 & 2.4)
                 let naming = j_c.get("naming").and_then(|v| v.as_str()).unwrap_or("original");
                 let naming_pattern = j_c.get("namingPattern").and_then(|v| v.as_str()).unwrap_or("{name}_converted.{ext}");
-                let file_stem = std::path::Path::new(&input_path).file_stem().unwrap_or_default().to_string_lossy().to_string();
+                let merge_to_single_document = j_c.get("mergeToSingleDocument").and_then(|v| v.as_bool()).unwrap_or(false);
+                let split_to_multiple_images = j_c.get("splitToMultipleImages").and_then(|v| v.as_bool()).unwrap_or(false);
+                let conv_type = j_c.get("type").and_then(|v| v.as_str()).unwrap_or("unknown").to_string();
+                let all_files = j_c.get("files").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                
+                let file_stem = if merge_to_single_document {
+                    "Merged_Document".to_string()
+                } else {
+                    std::path::Path::new(&input_path).file_stem().unwrap_or_default().to_string_lossy().to_string()
+                };
                 
                 let target_filename = match naming {
                     "original" => format!("{}.{}", file_stem, ext),
@@ -167,14 +183,103 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                 let compression = j_c.get("compression").and_then(|v| v.as_f64()).unwrap_or(75.0);
                 let preserve_metadata = j_c.get("preserveMetadata").and_then(|v| v.as_bool()).unwrap_or(true);
                 
+                // --- NEW DOCUMENT TO IMAGE PIPELINE ---
+                let mut intermediate_pngs = Vec::new();
+                if conv_type == "doc-img" {
+                    // Update progress to 25% (reading document)
+                    {
+                        let mut prog_lock = file_progresses_c.lock().unwrap();
+                        if merge_to_single_document {
+                            for i in 0..total_files_f as usize { prog_lock[i] = 25.0; }
+                        } else { prog_lock[index] = 25.0; }
+                    }
+                    
+                    let target_width = j_c.get("resize").and_then(|r| r.get("width")).and_then(|w| w.as_u64()).map(|w| w as u32);
+                    let is_pdf = input_ext.to_lowercase() == "pdf";
+                    
+                    let rendered_res = if is_pdf {
+                        crate::document_processor::render_pdf_to_images(
+                            std::path::Path::new(&input_path),
+                            std::path::Path::new(&output_path),
+                            &file_stem,
+                            &ext,
+                            target_width
+                        ).await
+                    } else {
+                        crate::document_processor::convert_doc_to_images(
+                            &app_c,
+                            std::path::Path::new(&input_path),
+                            std::path::Path::new(&output_path),
+                            &file_stem
+                        ).await
+                    };
+                    
+                    match rendered_res {
+                        Ok(pngs) => {
+                            intermediate_pngs = pngs;
+                            // Progress to 75% (rendering complete, now post-processing)
+                            {
+                                let mut prog_lock = file_progresses_c.lock().unwrap();
+                                if merge_to_single_document {
+                                    for i in 0..total_files_f as usize { prog_lock[i] = 75.0; }
+                                } else { prog_lock[index] = 75.0; }
+                            }
+                        },
+                        Err(e) => {
+                            *has_errors_c.lock().unwrap() = true;
+                            *last_error_c.lock().unwrap() = Some(format!("Document rendering failed: {}", e));
+                            return;
+                        }
+                    }
+                }
+                // --- END NEW PIPELINE ---
+
+                
                 if converter == "magick" {
                     if !hw_accel {
                         cmd = cmd.env("MAGICK_OCL_DEVICE", "OFF");
                     }
-                    cmd = cmd.arg("-monitor").arg(&input_path);
+                    cmd = cmd.arg("-monitor");
+                    let is_multi_frame_output = matches!(ext.to_lowercase().as_str(), "gif" | "pdf" | "tiff" | "tif" | "ico");
+                    
+                    let get_input_arg = |path: &str| -> String {
+                        let path_ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                        let is_multi_frame_input = matches!(path_ext.as_str(), "ico" | "gif" | "tiff" | "tif" | "webp" | "psd" | "psb" | "heic");
+                        if is_multi_frame_input && !is_multi_frame_output && !split_to_multiple_images {
+                            format!("{}[0]", path)
+                        } else {
+                            path.to_string()
+                        }
+                    };
+
+                    if merge_to_single_document {
+                        if !intermediate_pngs.is_empty() {
+                            for png in &intermediate_pngs {
+                                cmd = cmd.arg(png.to_string_lossy().to_string());
+                            }
+                        } else {
+                            for f in all_files.iter() {
+                                if let Some(p) = f.get("path").and_then(|v| v.as_str()) {
+                                    cmd = cmd.arg(get_input_arg(p));
+                                }
+                            }
+                        }
+                    } else {
+                        if !intermediate_pngs.is_empty() {
+                            for png in &intermediate_pngs {
+                                cmd = cmd.arg(png.to_string_lossy().to_string());
+                            }
+                        } else {
+                            cmd = cmd.arg(get_input_arg(&input_path));
+                        }
+                    }
                     
                     if !preserve_metadata {
                         cmd = cmd.arg("-strip");
+                    }
+                    
+                    if conv_type == "doc-img" && !split_to_multiple_images {
+                        cmd = cmd.arg("-append");
                     }
                     
                     let q = 100.0 - compression;
@@ -234,7 +339,7 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                     let mut vf_filters = Vec::new();
                     
                     if is_video {
-                        let crf = 28 - ((compression / 100.0) * 10.0) as i32;
+                        let crf = 18 + ((compression / 100.0) * 20.0) as i32;
                         cmd = cmd.args(["-crf", &crf.to_string(), "-preset", "medium"]);
                         
                         if let Some(resize) = j_c.get("resize") {
@@ -355,40 +460,54 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                                 };
 
                                 if let Some(text) = line_text {
-                                    let mut file_pct = 50.0;
+                                    let mut new_pct = None;
                                     let mut speed = None;
                                     let mut eta = None;
                                     
                                     if converter == "ffmpeg" {
                                         let (pct_opt, spd_opt, eta_opt) = ffmpeg_parser.parse_line(&text);
-                                        if let Some(pct) = pct_opt { file_pct = pct; }
+                                        new_pct = pct_opt;
                                         speed = spd_opt;
                                         eta = eta_opt;
                                     } else if converter == "magick" {
-                                        if let Some(pct) = magick_parser.parse_line(&text) { file_pct = pct; }
-                                        else { file_pct = 50.0; }
-                                    } else {
-                                        file_pct = 50.0;
+                                        new_pct = magick_parser.parse_line(&text);
                                     }
+                                    
+                                    let mut should_emit = false;
                                     
                                     // Update this file's progress
-                                    {
-                                        file_progresses_c.lock().unwrap()[index] = file_pct;
+                                    if let Some(pct) = new_pct {
+                                        let mut prog_lock = file_progresses_c.lock().unwrap();
+                                        let current_pct = prog_lock[index];
+                                        if (pct - current_pct).abs() >= 1.0 || pct == 100.0 {
+                                            should_emit = true;
+                                            if merge_to_single_document {
+                                                for i in 0..total_files_f as usize {
+                                                    prog_lock[i] = pct;
+                                                }
+                                            } else {
+                                                prog_lock[index] = pct;
+                                            }
+                                        }
                                     }
                                     
-                                    let agg_progress = {
-                                        let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
-                                        (sum / total_files_f) * 100.0
-                                    };
-                                    
-                                    let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
-                                        "progress": agg_progress.clamp(0.0, 100.0),
-                                        "status": "converting",
-                                        "current_file": input_path.clone(),
-                                        "speed": speed,
-                                        "eta": eta,
-                                        "log": text
-                                    }));
+                                    if should_emit {
+                                        let agg_progress = {
+                                            let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
+                                            (sum / total_files_f) * 100.0
+                                        };
+                                        
+                                        let fp_array = file_progresses_c.lock().unwrap().clone();
+                                        
+                                        let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
+                                            "progress": agg_progress.clamp(0.0, 100.0),
+                                            "status": "converting",
+                                            "current_file": input_path.clone(),
+                                            "file_progresses": fp_array,
+                                            "speed": speed,
+                                            "eta": eta
+                                        }));
+                                    }
                                 }
                             }
                             Ok(None) => break,
@@ -419,15 +538,57 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                         return;
                     }
                     
+                    let mut output_files_found = Vec::new();
+                    
                     if final_out.exists() {
-                        // Mark file complete (100%)
-                        {
-                            file_progresses_c.lock().unwrap()[index] = 100.0;
+                        output_files_found.push(final_out.clone());
+                    } else if conv_type == "doc-img" && split_to_multiple_images {
+                        let stem = final_out.file_stem().unwrap_or_default().to_string_lossy();
+                        let ext = final_out.extension().unwrap_or_default().to_string_lossy();
+                        let parent = final_out.parent().unwrap_or(std::path::Path::new(""));
+                        
+                        let mut i = 0;
+                        loop {
+                            let f = parent.join(format!("{}-{}.{}", stem, i, ext));
+                            if f.exists() {
+                                output_files_found.push(f);
+                                i += 1;
+                            } else {
+                                break;
+                            }
                         }
-                        output_files_list_c.lock().unwrap().push(serde_json::json!({
-                            "path": final_out.to_string_lossy().to_string(),
-                            "size": final_out.metadata().map(|m| m.len()).unwrap_or(0)
+                    }
+
+                    if !output_files_found.is_empty() {
+                        // Mark file complete (100%)
+                        let agg_progress = {
+                            let mut prog_lock = file_progresses_c.lock().unwrap();
+                            if merge_to_single_document {
+                                for i in 0..total_files_f as usize {
+                                    prog_lock[i] = 100.0;
+                                }
+                            } else {
+                                prog_lock[index] = 100.0;
+                            }
+                            let sum: f64 = prog_lock.iter().sum();
+                            (sum / total_files_f) * 100.0
+                        };
+
+                        let fp_array = file_progresses_c.lock().unwrap().clone();
+                        
+                        let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
+                            "progress": agg_progress.clamp(0.0, 100.0),
+                            "status": "converting",
+                            "current_file": input_path.clone(),
+                            "file_progresses": fp_array
                         }));
+
+                        for out_f in output_files_found {
+                            output_files_list_c.lock().unwrap().push(serde_json::json!({
+                                "path": out_f.to_string_lossy().to_string(),
+                                "size": out_f.metadata().map(|m| m.len()).unwrap_or(0)
+                            }));
+                        }
                     } else {
                         *has_errors_c.lock().unwrap() = true;
                         *last_error_c.lock().unwrap() = Some(format!("Failed to create output file {}", final_out.display()));
@@ -435,6 +596,13 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                 } else {
                     *has_errors_c.lock().unwrap() = true;
                     *last_error_c.lock().unwrap() = Some(format!("Failed to spawn {}", converter));
+                }
+                
+                // Cleanup intermediate PNGs
+                for png in intermediate_pngs {
+                    if png.exists() {
+                        let _ = std::fs::remove_file(png);
+                    }
                 }
             });
             

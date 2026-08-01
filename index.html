@@ -72,9 +72,24 @@
     <div class="body-container">
 
       <nav class="sidebar">
+        <svg style="width:0;height:0;position:absolute;" aria-hidden="true">
+          <defs>
+            <linearGradient id="nav-glow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="1" />
+              <stop offset="35%" stop-color="var(--accent-cyan)" stop-opacity="0" />
+              <stop offset="65%" stop-color="var(--accent-cyan)" stop-opacity="0" />
+              <stop offset="100%" stop-color="var(--accent-cyan)" stop-opacity="1" />
+            </linearGradient>
+          </defs>
+        </svg>
         <ul class="nav-list">
           <li>
             <button class="nav-item active" data-target="converter">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -86,6 +101,11 @@
           </li>
           <li>
             <button class="nav-item" data-target="history">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
@@ -96,6 +116,11 @@
           </li>
           <li>
             <button class="nav-item" data-target="batch">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="7"></rect>
@@ -108,6 +133,11 @@
           </li>
           <li>
             <button class="nav-item" data-target="compression">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
@@ -119,6 +149,11 @@
           </li>
           <li>
             <button class="nav-item" data-target="settings">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -131,6 +166,11 @@
           </li>
           <li>
             <button class="nav-item" data-target="about">
+              <svg class="nav-border-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                <rect class="static-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5" />
+                <rect class="moving-rect" x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="5.5"
+                  pathLength="100" />
+              </svg>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
@@ -222,7 +262,11 @@
                       <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
                   </div>
-                  <span class="type-title">Image to Image</span>
+                  <span class="type-title">
+                    <span class="t-full">Image</span><span class="t-short">Img</span>
+                    <span class="t-sep">to</span>
+                    <span class="t-full">Image</span><span class="t-short">Img</span>
+                  </span>
                   <span class="type-desc">JPG, PNG, WEBP, AVIF...</span>
                   <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"
                       stroke-linecap="round" stroke-linejoin="round">
@@ -236,7 +280,11 @@
                       <polyline points="14 2 14 8 20 8"></polyline>
                     </svg>
                   </div>
-                  <span class="type-title">Image to Document</span>
+                  <span class="type-title">
+                    <span class="t-full">Image</span><span class="t-short">Img</span>
+                    <span class="t-sep">to</span>
+                    <span class="t-full">Document</span><span class="t-short">Docs</span>
+                  </span>
                   <span class="type-desc">JPG/PNG to PDF...</span>
                   <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"
                       stroke-linecap="round">
@@ -251,7 +299,11 @@
                       <path d="M8 17l4 4 4-4"></path>
                     </svg>
                   </div>
-                  <span class="type-title">Document to Image</span>
+                  <span class="type-title">
+                    <span class="t-full">Document</span><span class="t-short">Docs</span>
+                    <span class="t-sep">to</span>
+                    <span class="t-full">Image</span><span class="t-short">Img</span>
+                  </span>
                   <span class="type-desc">PDF/DOC to PNG...</span>
                   <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"
                       stroke-linecap="round">
@@ -266,7 +318,10 @@
                       <polyline points="2 12 12 17 22 12"></polyline>
                     </svg>
                   </div>
-                  <span class="type-title">Other Conversions</span>
+                  <span class="type-title">
+                    <span class="t-full">Other Conversions</span>
+                    <span class="t-short">Other</span>
+                  </span>
                   <span class="type-desc">Video, Audio, Archive...</span>
                   <div class="check-badge"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"
                       stroke-linecap="round">
@@ -277,9 +332,24 @@
             </section>
 
             <section class="step-card" id="step2">
-              <div class="step-header">
-                <div class="step-badge">2</div>
-                <h3>Select Files</h3>
+              <div class="step-header" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div class="step-badge">2</div>
+                  <h3>Select Files</h3>
+                </div>
+                <div id="merge-option-container" style="display: none; align-items: center; gap: 8px;">
+                  <label for="merge-files-checkbox"
+                    style="font-size: 13px; color: var(--text-secondary); cursor: pointer; user-select: none;">Merge
+                    into single document</label>
+                  <input type="checkbox" id="merge-files-checkbox"
+                    style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--accent-cyan); color-scheme: dark;">
+                </div>
+                <div id="split-option-container" style="display: none; align-items: center; gap: 8px;">
+                  <label for="split-files-checkbox"
+                    style="font-size: 13px; color: var(--text-secondary); cursor: pointer; user-select: none;">Split into multiple images</label>
+                  <input type="checkbox" id="split-files-checkbox"
+                    style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--accent-cyan); color-scheme: dark;">
+                </div>
               </div>
               <div class="drop-zone" id="drop-zone">
                 <div class="drop-icon">
@@ -317,24 +387,70 @@
             <div class="settings-cards">
 
               <div class="card compression-card" id="compression-settings-card">
-                <div class="card-header">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round"
-                    style="filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.35));">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                  </svg>
-                  <h4>Compression</h4>
+                <div class="card-header toggle-header">
+                  <div class="left-col" style="display: flex; align-items: center; gap: 8px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      style="filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.35));">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    <h4>Compression</h4>
+                  </div>
+                  <button class="switch on" id="switch-compression-enable">
+                    <span class="thumb"></span>
+                  </button>
                 </div>
-                <div class="compression-header">
-                  <span>Compression Level</span>
-                  <span class="compression-val" id="compression-val">75%</span>
-                </div>
-                <div class="slider-container">
-                  <input type="range" min="0" max="100" value="75" class="custom-slider" id="compression-slider" />
-                  <div class="slider-labels">
-                    <span>Low Size</span>
-                    <span class="active">Balanced</span>
-                    <span>High Quality</span>
+
+                <div id="compression-body" style="transition: opacity 220ms ease;">
+                  <div class="manual-compression-container" id="manual-compression-container">
+                    <div class="compression-header">
+                      <span>Compression Level</span>
+                      <span class="compression-val" id="compression-val">75%</span>
+                    </div>
+                    <div class="slider-container">
+                      <input type="range" min="0" max="100" value="75" class="custom-slider" id="compression-slider" />
+                      <div class="slider-labels">
+                        <span>High Quality</span>
+                        <span class="active">Balanced</span>
+                        <span>Low Size</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row toggle-row smart-conversion-row"
+                    style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+                    <div class="label-group">
+                      <label>Smart Conversion</label>
+                      <span class="helper-text">Automatically finds the best quality for your target file size.</span>
+                    </div>
+                    <button class="switch" id="switch-smart-conversion">
+                      <span class="thumb"></span>
+                    </button>
+                  </div>
+
+                  <div class="smart-settings-container" id="smart-settings-container">
+                    <div class="setting-row">
+                      <label>Target Size</label>
+                      <div class="resize-inputs smart-inputs">
+                        <input type="number" id="smart-target-size" value="3" min="0.1" step="0.1" />
+                        <select id="smart-target-unit">
+                          <option value="MB" selected>MB</option>
+                          <option value="KB">KB</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="smart-warning" id="smart-warning" style="display: none;">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                          d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                        </path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                      </svg>
+                      <span id="smart-warning-text">Closest achievable: ~1.8MB</span>
+                      <button id="smart-warning-accept">Accept</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -388,13 +504,6 @@
                   <div class="setting-row toggle-row">
                     <label>Maintain Aspect Ratio</label>
                     <button class="switch on" id="switch-aspect">
-                      <span class="thumb"></span>
-                    </button>
-                  </div>
-
-                  <div class="setting-row toggle-row">
-                    <label>Add Watermark</label>
-                    <button class="switch" id="switch-watermark">
                       <span class="thumb"></span>
                     </button>
                   </div>
@@ -463,10 +572,13 @@
                   </div>
                 </div>
                 <div>
-                  <button class="icon-btn" aria-label="Open Output"><svg width="16" height="16" viewBox="0 0 24 24"
-                      fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                    </svg></button>
+                  <button class="history-action-btn" aria-label="Open Output">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -475,7 +587,7 @@
 
         <!-- Batch Convert Panel -->
         <div id="panel-batch" class="view-panel">
-          <main class="workspace" style="flex-direction: row; gap: 24px;">
+          <main class="workspace batch-workspace">
             <div style="flex: 3; display: flex; flex-direction: column; gap: 16px;">
               <h2>Batch Convert</h2>
               <div id="batch-drop-zone" class="drop-zone" style="height: 120px;">
@@ -487,11 +599,12 @@
                 <p>Drop multiple files here to batch convert</p>
               </div>
               <div id="batch-list-container" class="batch-list"
-                style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px;">
-                <p style="color: var(--text-secondary); text-align: center;">No files queued for batch conversion.</p>
+                style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px; display: flex; flex-direction: column; min-height: 0;">
+                <p style="color: var(--text-secondary); text-align: center; margin: auto;">No files queued for batch
+                  conversion.</p>
               </div>
             </div>
-            <aside class="right-panel" style="flex: 2; height: auto; display: flex; flex-direction: column; gap: 20px;">
+            <aside class="right-panel batch-right-panel">
               <h3>Batch Settings</h3>
               <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Settings applied here will affect all
                 files in the batch queue.</p>
@@ -539,8 +652,15 @@
                   <label style="font-weight: 500; color: var(--text-primary);">Compression / Quality</label>
                   <span id="batch-compression-val" style="color: var(--accent-cyan); font-weight: 600;">75%</span>
                 </div>
-                <input type="range" id="batch-compression-slider" min="0" max="100" value="75"
-                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 75%, #1C2C42 75%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                <div class="slider-container">
+                  <input type="range" id="batch-compression-slider" class="custom-slider" min="0" max="100" value="75"
+                    style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 75%, #1C2C42 75%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                  <div class="slider-labels" style="margin-top: 8px;">
+                    <span>High Quality</span>
+                    <span class="active">Balanced</span>
+                    <span>Low Size</span>
+                  </div>
+                </div>
               </div>
 
               <button id="batch-convert-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
@@ -560,7 +680,7 @@
 
         <!-- Compression Panel -->
         <div id="panel-compression" class="view-panel">
-          <main class="workspace" style="flex-direction: row; gap: 24px;">
+          <main class="workspace compress-workspace">
             <div style="flex: 3; display: flex; flex-direction: column; gap: 16px;">
               <h2>Compression</h2>
               <div id="compress-drop-zone" class="drop-zone" style="height: 120px;">
@@ -572,11 +692,12 @@
                 <p>Drop a file to compress it without changing format</p>
               </div>
               <div id="compress-list-container" class="batch-list"
-                style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px;">
-                <p style="color: var(--text-secondary); text-align: center;">No files queued for compression.</p>
+                style="flex: 1; border: 1px solid var(--border-default); border-radius: var(--border-radius-lg); padding: 16px; display: flex; flex-direction: column; min-height: 0;">
+                <p style="color: var(--text-secondary); text-align: center; margin: auto;">No files queued for
+                  compression.</p>
               </div>
             </div>
-            <aside class="right-panel" style="flex: 2; height: auto; display: flex; flex-direction: column; gap: 20px;">
+            <aside class="right-panel compress-right-panel">
               <h3>Compression Settings</h3>
               <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Files will be compressed locally,
                 retaining their original file formats.</p>
@@ -586,8 +707,15 @@
                   <label style="font-weight: 500; color: var(--text-primary);">Compression level</label>
                   <span id="compress-level-val" style="color: var(--accent-cyan); font-weight: 600;">50%</span>
                 </div>
-                <input type="range" id="compress-level-slider" min="0" max="100" value="50"
-                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 50%, #1C2C42 50%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                <div class="slider-container">
+                  <input type="range" id="compress-level-slider" class="custom-slider" min="0" max="100" value="50"
+                    style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 50%, #1C2C42 50%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                  <div class="slider-labels" style="margin-top: 8px;">
+                    <span>High Quality</span>
+                    <span class="active">Balanced</span>
+                    <span>Low Size</span>
+                  </div>
+                </div>
               </div>
 
               <button id="compress-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
@@ -664,6 +792,36 @@
                   <button class="switch on" id="switch-show-advanced"><span class="thumb"></span></button>
                 </div>
               </section>
+
+              <section class="step-card">
+                <h3>Watermark Settings</h3>
+                <div class="setting-row toggle-row">
+                  <label>Enable Watermark</label>
+                  <button class="switch" id="switch-watermark"><span class="thumb"></span></button>
+                </div>
+                <div class="setting-row">
+                  <label>Watermark Text</label>
+                  <input type="text" id="watermark-text" value="Filenova" style="width: 140px;" />
+                </div>
+                <div class="setting-row">
+                  <label>Position</label>
+                  <select id="watermark-position">
+                    <option value="center">Center</option>
+                    <option value="bottom-right" selected>Bottom Right</option>
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="top-right">Top Right</option>
+                    <option value="top-left">Top Left</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label>Opacity (%)</label>
+                  <input type="number" id="watermark-opacity" value="50" min="1" max="100" style="width: 80px;" />
+                </div>
+                <div class="setting-row">
+                  <label>Font Size (px)</label>
+                  <input type="number" id="watermark-fontsize" value="24" min="8" max="120" style="width: 80px;" />
+                </div>
+              </section>
             </div>
           </main>
         </div>
@@ -695,8 +853,8 @@
               <!-- How It Works -->
               <div class="about-section" style="align-items: center;">
                 <div class="about-heading" style="justify-content: center; align-items: center; gap: 8px;">
-                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-purple)"
-                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="var(--accent-purple)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="6" cy="19" r="3"></circle>
                     <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
                     <circle cx="18" cy="5" r="3"></circle>
@@ -765,8 +923,8 @@
               <!-- System Resources -->
               <div class="about-section">
                 <div class="about-heading" style="justify-content: center; align-items: center; gap: 8px; width: 100%;">
-                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)"
-                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="about-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="var(--accent-cyan)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="4" y="4" width="16" height="16" rx="2" />
                     <rect x="9" y="9" width="6" height="6" />
                     <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
@@ -908,17 +1066,22 @@
 
               <!-- Binary Health Check -->
               <div class="about-section" style="align-items: center; text-align: center;">
-                <div style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; width: 100%;">
-                  <div class="about-heading" style="margin: 0; justify-content: center; align-items: center; gap: 8px; display: flex;">
+                <div
+                  style="position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; width: 100%;">
+                  <div class="about-heading"
+                    style="margin: 0; justify-content: center; align-items: center; gap: 8px; display: flex;">
                     <svg id="health-check-icon" class="about-icon" width="20" height="20" viewBox="0 0 24 24"
                       fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
                       stroke-linejoin="round">
-                      <path d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.8 17 5 19 5a1 1 0 0 1 1 1z"></path>
+                      <path
+                        d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.8 17 5 19 5a1 1 0 0 1 1 1z">
+                      </path>
                       <path d="m9 12 2 2 4-4"></path>
                     </svg>
                     <h3 style="margin: 0;">Binary Health Check</h3>
                   </div>
-                  <div id="health-status-pill" class="health-status-pill checking" style="position: absolute; right: 0;">
+                  <div id="health-status-pill" class="health-status-pill checking"
+                    style="position: absolute; right: 0;">
                     <span class="status-dot-pill"></span>
                     <span class="status-label">Checking...</span>
                   </div>
@@ -928,38 +1091,47 @@
                 </p>
                 <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 16px;">
                   <!-- FFmpeg Card -->
-                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                  <div class="sys-info-card"
+                    style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                      <span id="engine-ffmpeg-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span id="engine-ffmpeg-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;"
+                        class="status-dot"></span>
                       <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">FFmpeg</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
                       <span id="engine-ffmpeg-version" style="color: var(--text-secondary);">Checking...</span>
-                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-ffmpeg-status">Checking</span>)</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span
+                          id="engine-ffmpeg-status">Checking</span>)</span>
                     </div>
                   </div>
 
                   <!-- ImageMagick Card -->
-                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                  <div class="sys-info-card"
+                    style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                      <span id="engine-magick-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span id="engine-magick-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;"
+                        class="status-dot"></span>
                       <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">ImageMagick</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
                       <span id="engine-magick-version" style="color: var(--text-secondary);">Checking...</span>
-                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-magick-status">Checking</span>)</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span
+                          id="engine-magick-status">Checking</span>)</span>
                     </div>
                   </div>
 
                   <!-- Pandoc Card -->
-                  <div class="sys-info-card" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
+                  <div class="sys-info-card"
+                    style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(255,255,255,0.015); box-sizing: border-box; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                      <span id="engine-pandoc-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;" class="status-dot"></span>
+                      <span id="engine-pandoc-dot" style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;"
+                        class="status-dot"></span>
                       <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Pandoc</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;">
                       <span id="engine-pandoc-version" style="color: var(--text-secondary);">Checking...</span>
-                      <span style="color: var(--text-disabled); font-weight: 500;">(<span id="engine-pandoc-status">Checking</span>)</span>
+                      <span style="color: var(--text-disabled); font-weight: 500;">(<span
+                          id="engine-pandoc-status">Checking</span>)</span>
                     </div>
                   </div>
                 </div>
@@ -981,7 +1153,7 @@
                     </svg>
                   </a>
                 </div>
-                <div class="app-version">Version 1.0.0</div>
+                <div class="app-version">Version 2.0.0</div>
               </div>
             </div>
           </main>
@@ -1058,7 +1230,8 @@
         <div class="modal-header">
           <h3>Select Output Format</h3>
           <button id="format-modal-close" class="icon-btn" aria-label="Close select format modal">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -1066,11 +1239,13 @@
         </div>
         <div class="modal-body">
           <div class="search-container">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="format-modal-search" placeholder="Search format (e.g., png, pdf, mp4)..." autocomplete="off" />
+            <input type="text" id="format-modal-search" placeholder="Search format (e.g., png, pdf, mp4)..."
+              autocomplete="off" />
           </div>
           <ul class="format-list" id="format-modal-list">
             <!-- Dynamically populated -->

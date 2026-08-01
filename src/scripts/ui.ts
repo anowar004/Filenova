@@ -143,6 +143,19 @@ document.addEventListener('DOMContentLoaded', () => {
     openFolder();
   });
 
+  // Mobile Hamburger Menu
+  const hamburgerBtn = document.getElementById('hamburger-btn');
+  const sidebarOverlay = document.getElementById('sidebar-overlay');
+  const sidebar = document.querySelector('.sidebar');
+
+  const toggleMobileMenu = () => {
+    sidebar?.classList.toggle('mobile-open');
+    sidebarOverlay?.classList.toggle('active');
+  };
+
+  hamburgerBtn?.addEventListener('click', toggleMobileMenu);
+  sidebarOverlay?.addEventListener('click', toggleMobileMenu);
+
   // Sidebar Navigation
   const navItems = document.querySelectorAll('.nav-item');
   navItems.forEach(item => {
@@ -150,6 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const target = (e.currentTarget as HTMLElement).getAttribute('data-target');
       if (target) {
         state.activeNav = target;
+        if (sidebar?.classList.contains('mobile-open')) {
+          toggleMobileMenu();
+        }
       }
     });
   });
@@ -173,6 +189,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (card) {
         card.style.display = val ? '' : 'none';
       }
+      const batchCard = document.getElementById('batch-compression-card');
+      if (batchCard) {
+        batchCard.style.display = val ? '' : 'none';
+      }
     }
     if (path === 'showAdvanced') {
       const card = document.getElementById('advanced-settings-card');
@@ -180,7 +200,48 @@ document.addEventListener('DOMContentLoaded', () => {
         card.style.display = val ? '' : 'none';
       }
     }
+    if (path === 'conversionType') {
+      const mergeContainer = document.getElementById('merge-option-container');
+      if (mergeContainer) {
+        mergeContainer.style.display = val === 'img-doc' ? 'flex' : 'none';
+      }
+      const splitContainer = document.getElementById('split-option-container');
+      if (splitContainer) {
+        splitContainer.style.display = val === 'doc-img' ? 'flex' : 'none';
+      }
+      
+      if (val !== 'img-doc') {
+        state.mergeToSingleDocument = false;
+        const cb = document.getElementById('merge-files-checkbox') as HTMLInputElement;
+        if (cb) cb.checked = false;
+      }
+      if (val !== 'doc-img') {
+        state.splitToMultipleImages = false;
+        const cb = document.getElementById('split-files-checkbox') as HTMLInputElement;
+        if (cb) cb.checked = false;
+      }
+    }
   });
+
+  const mergeCheckbox = document.getElementById('merge-files-checkbox') as HTMLInputElement;
+  mergeCheckbox?.addEventListener('change', (e) => {
+    state.mergeToSingleDocument = (e.target as HTMLInputElement).checked;
+  });
+
+  const splitCheckbox = document.getElementById('split-files-checkbox') as HTMLInputElement;
+  splitCheckbox?.addEventListener('change', (e) => {
+    state.splitToMultipleImages = (e.target as HTMLInputElement).checked;
+  });
+
+  const mergeContainer = document.getElementById('merge-option-container');
+  if (mergeContainer) {
+    mergeContainer.style.display = state.conversionType === 'img-doc' ? 'flex' : 'none';
+  }
+
+  const splitContainer = document.getElementById('split-option-container');
+  if (splitContainer) {
+    splitContainer.style.display = state.conversionType === 'doc-img' ? 'flex' : 'none';
+  }
 
   // Conversion Type Selection
   const typeCards = document.querySelectorAll('.type-card');
@@ -202,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
       li.setAttribute('role', 'option');
       li.setAttribute('tabindex', '0');
       li.innerHTML = `<span class="fmt-name">${f.ext.toUpperCase()}</span><span class="fmt-desc">${f.desc}</span>`;
-      
+
       const selectFormat = () => {
         state.outputFormat = f.ext;
         if (selectedFormatText) selectedFormatText.textContent = f.ext.toUpperCase();
@@ -251,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let fmt = detectedFormat.toUpperCase();
     if (fmt === 'JPEG') fmt = 'JPG';
     if (!fmt || fmt === 'UNKNOWN') return true;
-    
+
     const caps = state.formatCapabilities;
     if (!caps) return true;
 
@@ -267,12 +328,12 @@ document.addEventListener('DOMContentLoaded', () => {
       ];
       return imageFormats.includes(fmt) || ['JPG', 'JPEG', 'PNG', 'WEBP', 'GIF', 'BMP', 'TIFF', 'SVG', 'HEIC', 'AVIF'].includes(fmt);
     }
-    
+
     if (conversionType === 'doc-img') {
       const docFormats = caps['img-doc']?.direct || [];
       return docFormats.includes(fmt) || ['PDF', 'DOCX', 'DOC', 'TXT', 'MD', 'HTML', 'RTF', 'EPUB'].includes(fmt);
     }
-    
+
     if (conversionType === 'other') {
       const otherFormats = [
         ...(caps['other']?.video || []),
@@ -281,7 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ];
       return otherFormats.includes(fmt) || ['MP4', 'AVI', 'MKV', 'MOV', 'WEBM', 'MP3', 'WAV', 'FLAC', 'AAC', 'ZIP'].includes(fmt);
     }
-    
+
     return true;
   };
 
@@ -302,7 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
             error: !f.valid ? "Format could not be verified" : (!compatible ? "Incompatible with selected conversion type" : undefined)
           };
         });
-        state.selectedFiles = [...state.selectedFiles, ...validatedFiles];
+        state.selectedFiles = [...validatedFiles, ...state.selectedFiles];
       } else {
         const newFiles = paths.map(name => ({
           path: name,
@@ -312,7 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detected_mime: 'application/octet-stream',
           valid: true
         }));
-        state.selectedFiles = [...state.selectedFiles, ...newFiles];
+        state.selectedFiles = [...newFiles, ...state.selectedFiles];
       }
       renderSelectedFiles();
       updateConvertBtnState();
@@ -346,45 +407,80 @@ document.addEventListener('DOMContentLoaded', () => {
         const progressPct = file.progress || 0;
         const isProcessing = file.status === 'processing';
         const isCompleted = file.status === 'completed';
-        
-        let progressStyle = 'width: 0%; opacity: 0;';
-        if (isProcessing || isCompleted) {
-          progressStyle = `width: ${isCompleted ? 100 : progressPct}%; opacity: 1;`;
+        const isFailed = file.status === 'failed';
+
+        let progressFillStyle = 'width: 0%; opacity: 0;';
+        let progressFillColor = 'rgba(0, 217, 255, 0.15)';
+        if (isProcessing) {
+          progressFillStyle = `width: ${progressPct}%; opacity: 1;`;
+        } else if (isCompleted) {
+          progressFillStyle = 'width: 100%; opacity: 1;';
+          progressFillColor = 'rgba(34, 197, 94, 0.1)';
+        } else if (isFailed) {
+          progressFillStyle = 'width: 100%; opacity: 1;';
+          progressFillColor = 'rgba(239, 68, 68, 0.08)';
+        }
+
+        const fileItemClasses = [
+          'file-item',
+          hasError ? 'invalid' : '',
+          isProcessing ? 'converting' : '',
+          isCompleted ? 'file-success' : '',
+          isFailed ? 'file-failed' : ''
+        ].filter(Boolean).join(' ');
+
+        let rightIndicator = '';
+        if (isProcessing) {
+          rightIndicator = `
+            <div style="display: flex; align-items: center; gap: 6px; position: relative; z-index: 1;">
+              <span class="file-progress-text" id="file-pct-${index}">${Math.floor(progressPct)}%</span>
+              <svg class="file-spinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle></svg>
+            </div>`;
+        } else if (isCompleted) {
+          rightIndicator = `
+            <div class="file-status-badge visible" id="file-badge-${index}">
+              <div class="badge-success">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </div>`;
+        } else if (isFailed) {
+          rightIndicator = `
+            <div class="file-status-badge visible" id="file-badge-${index}">
+              <div class="badge-failed">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+              </div>
+            </div>`;
         }
 
         html += `
-          <div class="file-item-wrapper" id="file-wrapper-${index}" style="display: flex; align-items: center; gap: 8px; width: 100%;">
-            <div class="file-item ${hasError ? 'invalid' : ''}" id="file-item-${index}" style="flex: 1; min-width: 0; ${hasError ? 'border-color: var(--error); background: rgba(232, 17, 35, 0.05);' : ''} position: relative; overflow: hidden;">
-              <div class="file-progress-fill" style="${progressStyle} background: rgba(0, 217, 255, 0.15); transition: width 0.3s ease; position: absolute; top: 0; left: 0; height: 100%; border-radius: 8px; z-index: 0;"></div>
+          <div class="file-item-wrapper" id="file-wrapper-${index}" style="display: flex; align-items: center; gap: 6px; width: 100%;">
+            <div class="${fileItemClasses}" id="file-item-${index}" style="flex: 1; min-width: 0; ${hasError && !isFailed ? 'border-color: var(--error); background: rgba(232, 17, 35, 0.05);' : ''} position: relative; overflow: hidden;">
+              <div class="file-progress-fill" id="file-fill-${index}" style="${progressFillStyle} background: ${progressFillColor};"></div>
               <div class="file-info" style="display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 1;">
-                <span class="file-name" style="${hasError ? 'color: var(--error); font-weight: 500;' : ''}">${file.name}</span>
-                ${hasError ? `<span class="file-error" style="font-size: 11px; color: var(--error);">${errorMsg}</span>` : ''}
+                <span class="file-name" style="${hasError && !isFailed ? 'color: var(--error); font-weight: 500;' : ''}">${file.name}</span>
+                ${hasError && !isFailed ? `<span class="file-error" style="font-size: 11px; color: var(--error);">${errorMsg}</span>` : ''}
               </div>
               <div class="file-actions" style="display: flex; align-items: center; gap: 8px; position: relative; z-index: 1;">
-                <button class="icon-btn remove-file-btn" data-index="${index}" aria-label="Remove" style="background: transparent; border-color: transparent; width: 32px; height: 32px; opacity: 0.7;">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 6L6 18M6 6l12 12"></path>
-                  </svg>
-                </button>
+                ${rightIndicator}
               </div>
             </div>
-            <div class="outer-badge-container" id="outer-badge-${index}" style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; opacity: ${isCompleted ? 1 : 0}; transition: opacity 0.3s ease;">
-              ${isCompleted ? `
-                <div class="completed-badge" style="display: flex; align-items: center; justify-content: center;">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#228B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0px 2px 4px rgba(34, 139, 34, 0.4));">
-                    <path d="M 4 13 Q 7 17 10 20 Q 15 10 21 5"></path>
-                  </svg>
-                </div>
-              ` : ''}
-            </div>
+            <button class="remove-file-btn file-clear-outer" data-index="${index}" aria-label="Remove file">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6L6 18M6 6l12 12"></path>
+              </svg>
+            </button>
           </div>
         `;
       });
       html += `</div>`;
-      html += `<div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center;">
-                 <button id="add-more-btn" class="outline-pill">Add More</button>
-                 <button id="clear-all-btn" class="outline-pill red" style="color: var(--error); border-color: var(--error);">Clear All</button>
-               </div>`;
+
+      const isConverting = state.selectedFiles.some(f => f.status === 'processing');
+      if (!isConverting) {
+        html += `<div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center;">
+                   <button id="add-more-btn" class="outline-pill">Add More</button>
+                   <button id="clear-all-btn" class="outline-pill red" style="color: var(--error); border-color: var(--error);">Clear All</button>
+                 </div>`;
+      }
       dropZone.innerHTML = html;
 
       document.getElementById('add-more-btn')?.addEventListener('click', handleBrowse);
@@ -401,17 +497,78 @@ document.addEventListener('DOMContentLoaded', () => {
           updateConvertBtnState();
         });
       });
-      document.querySelectorAll('.open-file-folder-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          const path = (e.currentTarget as HTMLElement).getAttribute('data-path');
-          if (path) {
-             const dir = path.substring(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')));
-             try {
-               await invoke('open_path', { path: dir || path });
-             } catch (err) {}
-          }
+    }
+  };
+
+  const updateFileItemProgress = (index: number, progress: number, status: 'waiting' | 'processing' | 'completed' | 'failed') => {
+    const item = document.getElementById(`file-item-${index}`);
+    const fill = document.getElementById(`file-fill-${index}`) as HTMLElement | null;
+    const pctEl = document.getElementById(`file-pct-${index}`);
+
+    if (!item) return;
+
+    if (status === 'processing') {
+      item.classList.add('converting');
+      item.classList.remove('file-success', 'file-failed');
+      if (fill) {
+        fill.style.width = `${progress}%`;
+        fill.style.opacity = '1';
+        fill.style.background = 'rgba(0, 217, 255, 0.15)';
+      }
+      if (pctEl) pctEl.textContent = `${Math.floor(progress)}%`;
+
+      const actions = item.querySelector('.file-actions');
+      if (actions && !actions.querySelector('.file-spinner')) {
+        const removeBtn = actions.querySelector('.remove-file-btn');
+        if (removeBtn) removeBtn.remove();
+        actions.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 6px; position: relative; z-index: 1;">
+            <span class="file-progress-text" id="file-pct-${index}">${Math.floor(progress)}%</span>
+            <svg class="file-spinner" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle></svg>
+          </div>`;
+      }
+    } else if (status === 'completed') {
+      item.classList.remove('converting');
+      item.classList.add('file-success');
+      if (fill) {
+        fill.style.width = '100%';
+        fill.style.opacity = '1';
+        fill.style.background = 'rgba(34, 197, 94, 0.1)';
+      }
+      const actions = item.querySelector('.file-actions');
+      if (actions) {
+        actions.innerHTML = `
+          <div class="file-status-badge" id="file-badge-${index}">
+            <div class="badge-success">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+          </div>`;
+        requestAnimationFrame(() => {
+          const badge = document.getElementById(`file-badge-${index}`);
+          badge?.classList.add('visible');
         });
-      });
+      }
+    } else if (status === 'failed') {
+      item.classList.remove('converting');
+      item.classList.add('file-failed');
+      if (fill) {
+        fill.style.width = '100%';
+        fill.style.opacity = '1';
+        fill.style.background = 'rgba(239, 68, 68, 0.08)';
+      }
+      const actions = item.querySelector('.file-actions');
+      if (actions) {
+        actions.innerHTML = `
+          <div class="file-status-badge" id="file-badge-${index}">
+            <div class="badge-failed">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+            </div>
+          </div>`;
+        requestAnimationFrame(() => {
+          const badge = document.getElementById(`file-badge-${index}`);
+          badge?.classList.add('visible');
+        });
+      }
     }
   };
 
@@ -494,6 +651,61 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Switches
+  const switchSmartConversion = document.getElementById('switch-smart-conversion');
+  const smartSettingsContainer = document.getElementById('smart-settings-container');
+  const manualCompressionContainer = document.getElementById('manual-compression-container');
+  const switchCompressionEnable = document.getElementById('switch-compression-enable');
+
+  const syncCompressionUI = () => {
+    // Sync switch states
+    switchCompressionEnable?.classList.toggle('on', state.compressionEnabled);
+    switchSmartConversion?.classList.toggle('on', state.smartConversion.enabled);
+
+    // Sync container expanded/collapsed/dimmed states
+    if (state.smartConversion.enabled) {
+      smartSettingsContainer?.classList.add('open');
+      manualCompressionContainer?.classList.add('dimmed');
+    } else {
+      smartSettingsContainer?.classList.remove('open');
+      if (state.compressionEnabled) {
+        manualCompressionContainer?.classList.remove('dimmed');
+      } else {
+        manualCompressionContainer?.classList.add('dimmed');
+      }
+    }
+  };
+
+  switchSmartConversion?.addEventListener('click', () => {
+    state.smartConversion.enabled = !state.smartConversion.enabled;
+    if (state.smartConversion.enabled) {
+      state.compressionEnabled = false;
+    }
+    syncCompressionUI();
+  });
+
+  switchCompressionEnable?.addEventListener('click', (e) => {
+    e.stopPropagation(); // Prevent toggling if inside a collapsible header
+    state.compressionEnabled = !state.compressionEnabled;
+    if (state.compressionEnabled) {
+      state.smartConversion.enabled = false;
+    }
+    syncCompressionUI();
+  });
+
+  // Call sync initially to align with state
+  syncCompressionUI();
+
+  const smartTargetSize = document.getElementById('smart-target-size') as HTMLInputElement;
+  smartTargetSize?.addEventListener('change', (e) => {
+    const val = parseFloat((e.target as HTMLInputElement).value);
+    if (!isNaN(val)) state.smartConversion.targetSize = val;
+  });
+
+  const smartTargetUnit = document.getElementById('smart-target-unit') as HTMLSelectElement;
+  smartTargetUnit?.addEventListener('change', (e) => {
+    state.smartConversion.unit = (e.target as HTMLSelectElement).value as 'MB' | 'KB';
+  });
+
   const switchAspect = document.getElementById('switch-aspect');
   switchAspect?.addEventListener('click', () => {
     state.resize.maintainAspect = !state.resize.maintainAspect;
@@ -501,11 +713,55 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('lock-aspect')?.classList.toggle('locked');
   });
 
+  // Watermark Settings Binding
   const switchWatermark = document.getElementById('switch-watermark');
   switchWatermark?.addEventListener('click', () => {
     state.watermark.enabled = !state.watermark.enabled;
-    switchWatermark.classList.toggle('on');
+    switchWatermark.classList.toggle('on', state.watermark.enabled);
   });
+
+  const wmText = document.getElementById('watermark-text') as HTMLInputElement;
+  wmText?.addEventListener('input', (e) => {
+    state.watermark.text = (e.target as HTMLInputElement).value;
+  });
+
+  const wmPosition = document.getElementById('watermark-position') as HTMLSelectElement;
+  wmPosition?.addEventListener('change', (e) => {
+    state.watermark.position = (e.target as HTMLSelectElement).value as any;
+  });
+
+  const wmOpacity = document.getElementById('watermark-opacity') as HTMLInputElement;
+  wmOpacity?.addEventListener('change', (e) => {
+    const val = parseInt((e.target as HTMLInputElement).value);
+    if (!isNaN(val)) state.watermark.opacity = val;
+  });
+
+  const wmFontSize = document.getElementById('watermark-fontsize') as HTMLInputElement;
+  wmFontSize?.addEventListener('change', (e) => {
+    const val = parseInt((e.target as HTMLInputElement).value);
+    if (!isNaN(val)) state.watermark.fontSize = val;
+  });
+
+  const initWatermarkUI = () => {
+    if (switchWatermark) {
+      switchWatermark.classList.toggle('on', state.watermark.enabled);
+    }
+    if (wmText) {
+      wmText.value = state.watermark.text;
+    }
+    if (wmPosition) {
+      wmPosition.value = state.watermark.position;
+    }
+    if (wmOpacity) {
+      wmOpacity.value = state.watermark.opacity.toString();
+    }
+    if (wmFontSize) {
+      wmFontSize.value = state.watermark.fontSize.toString();
+    }
+  };
+
+  // Initialize values
+  initWatermarkUI();
 
   const switchPreserveMetadata = document.getElementById('switch-preserve-metadata');
   switchPreserveMetadata?.addEventListener('click', () => {
@@ -521,7 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
   formatTrigger?.addEventListener('click', (e) => {
     e.stopPropagation();
     formatModal?.classList.add('active');
-    
+
     // Clear search and focus
     if (formatSearch) {
       formatSearch.value = '';
@@ -559,7 +815,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressPercent = document.getElementById('progress-percent') as HTMLElement | null;
   const progressFilename = document.getElementById('progress-current-filename') as HTMLElement | null;
   const progressCount = document.getElementById('progress-count') as HTMLElement | null;
-  
+
   const progressSrcIcon = document.getElementById('progress-src-icon') as HTMLElement | null;
   const progressDestIcon = document.getElementById('progress-dest-icon') as HTMLElement | null;
   const progressFileFormatDirection = document.getElementById('progress-file-format-direction') as HTMLElement | null;
@@ -570,28 +826,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressSpeed = document.getElementById('progress-speed') as HTMLElement | null;
   const progressElapsed = document.getElementById('progress-elapsed') as HTMLElement | null;
   const progressEta = document.getElementById('progress-eta') as HTMLElement | null;
-  
+
   const batchFileProgressContainer = document.getElementById('batch-file-progress-container') as HTMLElement | null;
   const batchFileProgressPercent = document.getElementById('batch-file-progress-percent') as HTMLElement | null;
   const batchFileProgressBarFill = document.getElementById('batch-file-progress-bar-fill') as HTMLElement | null;
-  
+
   const progressDetailsLayout = document.getElementById('progress-details-layout') as HTMLElement | null;
   const progressQueuePanel = document.getElementById('progress-queue-panel') as HTMLElement | null;
   const progressQueueList = document.getElementById('progress-queue-list') as HTMLElement | null;
-  
+
   const progressCompletionDetails = document.getElementById('progress-completion-details') as HTMLElement | null;
   const completeTime = document.getElementById('complete-time') as HTMLElement | null;
   const completeFiles = document.getElementById('complete-files') as HTMLElement | null;
   const completeSize = document.getElementById('complete-size') as HTMLElement | null;
   const completeCompression = document.getElementById('complete-compression') as HTMLElement | null;
   const completeCompressionRow = document.getElementById('complete-compression-row') as HTMLElement | null;
-  
+
   const progressPauseBtn = document.getElementById('progress-pause-btn') as HTMLElement | null;
   const progressCancelBtn = document.getElementById('progress-cancel-btn') as HTMLElement | null;
   const progressOpenFolderBtn = document.getElementById('progress-open-folder-btn') as HTMLElement | null;
   const progressOpenFileBtn = document.getElementById('progress-open-file-btn') as HTMLElement | null;
   const progressMoreBtn = document.getElementById('progress-more-btn') as HTMLElement | null;
-  
+
   let currentUnlisten: (() => void) | null = null;
   let progressTimer: any = null;
   let startTimestamp = 0;
@@ -599,7 +855,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let pausedProgressValue = 0;
   let totalBytesToProcess = 0;
   let currentJobId: string | null = null;
-  
+
   const formatBytes = (bytes: number): string => {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -611,7 +867,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const startTimer = () => {
     if (progressTimer) clearInterval(progressTimer);
     startTimestamp = Date.now();
-    
+
     progressTimer = setInterval(() => {
       if (isPaused) {
         startTimestamp += 1000;
@@ -623,7 +879,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (progressElapsed) progressElapsed.textContent = `${m}:${s}`;
     }, 1000);
   };
-  
+
   const stopTimer = () => {
     if (progressTimer) {
       clearInterval(progressTimer);
@@ -634,7 +890,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateProgressStages = (pct: number, isCompressEnabled: boolean, status: string) => {
     const stages = ['preparing', 'reading', 'optimizing', 'compressing', 'converting', 'verifying', 'saving', 'completed'];
     const isFailed = status === 'failed' || status === 'error' || status === 'partial';
-    
+
     let activeIndex = 0;
     if (status === 'completed' || pct === 100) {
       activeIndex = 7;
@@ -651,21 +907,21 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (pct > 0) {
       activeIndex = 1;
     }
-    
+
     stages.forEach((stage, index) => {
       const el = document.querySelector(`.stage-item[data-stage="${stage}"]`) as HTMLElement | null;
       if (!el) return;
-      
+
       const iconContainer = el.querySelector('.stage-status-icon') as HTMLElement | null;
       if (!iconContainer) return;
-      
+
       if (stage === 'compressing' && !isCompressEnabled) {
         el.classList.remove('active', 'completed');
         el.classList.add('waiting');
         iconContainer.innerHTML = '<span class="skipped-dash">-</span>';
         return;
       }
-      
+
       if (isFailed && index === activeIndex) {
         el.classList.remove('waiting', 'active', 'completed');
         el.classList.add('failed');
@@ -704,14 +960,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderProgressQueue = (currentFile: string | null, progress: number, filesList: any[]) => {
     if (!progressQueueList) return;
     progressQueueList.innerHTML = '';
-    
+
     filesList.forEach((file, index) => {
       const totalCount = filesList.length;
       const currentIdx = filesList.findIndex(f => f.path === currentFile);
-      
+
       let status: 'waiting' | 'processing' | 'completed' | 'failed' = 'waiting';
       let statusIcon = '<span class="dot"></span>';
-      
+
       if (currentIdx !== -1) {
         if (index < currentIdx) {
           status = 'completed';
@@ -732,7 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
           status = 'waiting';
         }
       }
-      
+
       if (status === 'completed') {
         statusIcon = `
           <svg class="checkmark-tiny" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3">
@@ -744,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <circle cx="12" cy="12" r="10" stroke="var(--accent-cyan)" stroke-width="3.5" stroke-dasharray="30 10"></circle>
           </svg>`;
       }
-      
+
       const itemEl = document.createElement('div');
       itemEl.className = `queue-item ${status}`;
       itemEl.innerHTML = `
@@ -759,14 +1015,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isPaused) return;
     const elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
     if (elapsedSeconds <= 0 || pct <= 0) return;
-    
+
     const processedBytes = totalSize * (pct / 100);
     const bps = processedBytes / elapsedSeconds;
-    
+
     if (progressSpeed) {
       progressSpeed.textContent = `${formatBytes(bps)}/s`;
     }
-    
+
     if (progressEta) {
       const remainingPct = 100 - pct;
       if (remainingPct <= 0) {
@@ -789,10 +1045,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    
+
     canvas.width = canvas.offsetWidth;
     canvas.height = canvas.offsetHeight;
-    
+
     interface Particle {
       x: number;
       y: number;
@@ -803,12 +1059,12 @@ document.addEventListener('DOMContentLoaded', () => {
       rotation: number;
       rotationSpeed: number;
     }
-    
+
     const colors = ['#3B82F6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6'];
     const particles: Particle[] = [];
     const spawnX = canvas.width / 2;
     const spawnY = canvas.height * 0.4;
-    
+
     for (let i = 0; i < 90; i++) {
       const angle = (Math.random() * 360 * Math.PI) / 180;
       const speed = 2 + Math.random() * 8;
@@ -823,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rotationSpeed: (Math.random() - 0.5) * 8
       });
     }
-    
+
     const update = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       let active = false;
@@ -833,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', () => {
         p.speedY += 0.15;
         p.speedX *= 0.98;
         p.rotation += p.rotationSpeed;
-        
+
         if (p.y < canvas.height && p.x > 0 && p.x < canvas.width) {
           active = true;
           ctx.save();
@@ -844,12 +1100,12 @@ document.addEventListener('DOMContentLoaded', () => {
           ctx.restore();
         }
       });
-      
+
       if (active) {
         requestAnimationFrame(update);
       }
     };
-    
+
     update();
   };
 
@@ -857,7 +1113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     isPaused = false;
     pausedProgressValue = 0;
     progressCard?.classList.remove('paused', 'failed-state');
-    
+
     progressPauseBtn?.classList.remove('hidden');
     const pauseText = progressPauseBtn?.querySelector('.btn-text');
     if (pauseText) pauseText.textContent = 'Pause';
@@ -868,25 +1124,25 @@ document.addEventListener('DOMContentLoaded', () => {
         <rect x="15" y="4" width="4" height="16" rx="1" />
       `;
     }
-    
+
     progressCancelBtn?.classList.remove('hidden');
     progressOpenFolderBtn?.classList.add('hidden');
     progressOpenFileBtn?.classList.add('hidden');
     progressMoreBtn?.classList.add('hidden');
     progressCompletionDetails?.classList.add('hidden');
-    
+
     if (progressStatusTitle) progressStatusTitle.textContent = jobType === 'compression' ? 'Compressing Files...' : 'Converting Files...';
     progressFilename?.parentElement?.classList.remove('hidden');
     progressBarFill?.parentElement?.parentElement?.classList.remove('hidden');
     if (progressPercent) progressPercent.textContent = '0%';
     if (progressBarFill) progressBarFill.style.width = '0%';
-    
+
     document.querySelectorAll('.progress-metadata-grid').forEach(el => el.classList.remove('hidden'));
     if (progressDetailsLayout) progressDetailsLayout.classList.remove('hidden');
-    
+
     totalBytesToProcess = filesList.reduce((acc, f) => acc + (f.size_bytes || f.size || 0), 0);
     if (progressSrcSize) progressSrcSize.textContent = formatBytes(totalBytesToProcess);
-    
+
     if (progressEstSizeItem && progressEstSize) {
       if (compressionVal > 0) {
         progressEstSizeItem.classList.remove('hidden');
@@ -896,13 +1152,13 @@ document.addEventListener('DOMContentLoaded', () => {
         progressEstSizeItem.classList.add('hidden');
       }
     }
-    
+
     startTimestamp = Date.now();
     startTimer();
-    
+
     if (progressSpeed) progressSpeed.textContent = '--';
     if (progressEta) progressEta.textContent = '--';
-    
+
     let srcExt = '---';
     if (filesList.length > 0) {
       const f = filesList[0];
@@ -913,11 +1169,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (jobType === 'compression') {
       destExt = srcExt;
     }
-    
+
     if (progressSrcIcon) progressSrcIcon.textContent = srcExt;
     if (progressDestIcon) progressDestIcon.textContent = destExt;
     if (progressFileFormatDirection) progressFileFormatDirection.textContent = `${srcExt} → ${destExt}`;
-    
+
     const isBatch = filesList.length > 1 || jobType === 'batch';
     if (isBatch) {
       batchFileProgressContainer?.classList.remove('hidden');
@@ -929,7 +1185,7 @@ document.addEventListener('DOMContentLoaded', () => {
       progressQueuePanel?.classList.add('hidden');
       if (progressCount) progressCount.textContent = `1/1 file`;
     }
-    
+
     updateProgressStages(0, compressionVal > 0, 'converting');
   };
 
@@ -937,7 +1193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     stopTimer();
     state.currentJobId = null;
     state.jobStatus = 'idle';
-    
+
     // Restore button converting states
     const singleBtn = document.getElementById('convert-btn');
     if (singleBtn) {
@@ -957,38 +1213,38 @@ document.addEventListener('DOMContentLoaded', () => {
       const textEl = cmpBtn.querySelector('.cta-text');
       if (textEl) textEl.textContent = 'Compress Files';
     }
-    
+
     if (status === 'cancelled') {
       progressOverlay?.classList.add('hidden');
       return;
     }
-    
+
     const isSuccess = status === 'completed';
-    
+
     updateProgressStages(100, state.compression > 0, status);
-    
+
     if (progressStatusTitle) progressStatusTitle.textContent = isSuccess ? 'Conversion Complete' : 'Conversion Completed with Errors';
     if (!isSuccess) {
       progressCard?.classList.add('failed-state');
     }
-    
+
     progressFilename?.parentElement?.classList.add('hidden');
     progressBarFill?.parentElement?.parentElement?.classList.add('hidden');
     batchFileProgressContainer?.classList.add('hidden');
     document.querySelectorAll('.progress-metadata-grid').forEach(el => el.classList.add('hidden'));
     if (progressDetailsLayout) progressDetailsLayout.classList.add('hidden');
-    
+
     progressCompletionDetails?.classList.remove('hidden');
-    
+
     const durationSec = (elapsedMs / 1000).toFixed(1);
     if (completeTime) completeTime.textContent = `${durationSec}s`;
-    
+
     const processedFilesCount = filesList.length;
     if (completeFiles) completeFiles.textContent = `${processedFilesCount} ${processedFilesCount === 1 ? 'file' : 'files'}`;
-    
+
     const outTotalSize = outputFiles.reduce((acc, f) => acc + (f.size || 0), 0);
     if (completeSize) completeSize.textContent = outTotalSize > 0 ? formatBytes(outTotalSize) : '--';
-    
+
     if (completeCompressionRow && completeCompression) {
       if (outTotalSize > 0 && totalBytesToProcess > outTotalSize) {
         completeCompressionRow.classList.remove('hidden');
@@ -998,16 +1254,16 @@ document.addEventListener('DOMContentLoaded', () => {
         completeCompressionRow.classList.add('hidden');
       }
     }
-    
+
     progressPauseBtn?.classList.add('hidden');
     progressCancelBtn?.classList.add('hidden');
-    
+
     let finalOutDir = outputDir;
     if (!finalOutDir && filesList.length > 0) {
       const firstPath = filesList[0].path;
       finalOutDir = firstPath.substring(0, Math.max(firstPath.lastIndexOf('\\'), firstPath.lastIndexOf('/')));
     }
-    
+
     if (progressOpenFolderBtn) {
       progressOpenFolderBtn.classList.remove('hidden');
       progressOpenFolderBtn.onclick = () => {
@@ -1016,7 +1272,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
     }
-    
+
     if (progressOpenFileBtn) {
       if (filesList.length === 1 && outputFiles.length > 0) {
         progressOpenFileBtn.classList.remove('hidden');
@@ -1027,37 +1283,43 @@ document.addEventListener('DOMContentLoaded', () => {
         progressOpenFileBtn.classList.add('hidden');
       }
     }
-    
+
     if (progressMoreBtn) {
       progressMoreBtn.classList.remove('hidden');
       progressMoreBtn.onclick = () => {
         progressOverlay?.classList.add('hidden');
       };
     }
-    
+
     if (isSuccess) {
       triggerConfetti();
     }
-    
+
     if (filesList === state.selectedFiles) {
+      // Determine per-file success/failure based on output files
+      const successfulOutputs = outputFiles || [];
       state.selectedFiles.forEach((f, idx) => {
+        if (status === 'failed' && successfulOutputs.length === 0) {
+          // All files failed
+          f.status = 'failed';
+          f.progress = 100;
+        } else if (status === 'partial') {
+          // Some succeeded, some failed - match by index
+          if (idx < successfulOutputs.length && successfulOutputs[idx]) {
+            f.status = 'completed';
+            f.progress = 100;
+            f.output_path = successfulOutputs[idx].path || finalOutDir;
+          } else {
+            f.status = 'failed';
+            f.progress = 100;
+          }
+        } else {
+          // All succeeded
           f.status = 'completed';
           f.progress = 100;
-          f.output_path = outputFiles && outputFiles[idx] ? outputFiles[idx].path : finalOutDir;
-          const item = document.getElementById(`file-item-${idx}`);
-          if (item) {
-              const fill = item.querySelector('.file-progress-fill') as HTMLElement;
-              if (fill) { fill.style.width = '100%'; fill.style.opacity = '1'; }
-              const wrapper = document.getElementById(`outer-badge-${idx}`);
-              if (wrapper && !wrapper.querySelector('.completed-badge')) {
-                   wrapper.innerHTML = `
-                      <div class="completed-badge" style="display: flex; align-items: center; justify-content: center;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#228B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0px 2px 4px rgba(34, 139, 34, 0.4));"><path d="M 4 13 Q 7 17 10 20 Q 15 10 21 5"></path></svg>
-                      </div>
-                   `;
-                   wrapper.style.opacity = '1';
-              }
-          }
+          f.output_path = successfulOutputs.length === 1 && state.mergeToSingleDocument ? successfulOutputs[0].path : (successfulOutputs[idx] ? successfulOutputs[idx].path : finalOutDir);
+        }
+        updateFileItemProgress(idx, 100, f.status as 'completed' | 'failed');
       });
     } else if (filesList === state.batchFiles) {
       state.batchFiles = [];
@@ -1068,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderCompressFiles();
       updateCompressBtnState();
     }
-    
+
     loadHistoryData();
     loadAboutData();
   };
@@ -1106,7 +1368,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentJobId) {
       try {
         await invoke('cancel_conversion', { jobId: currentJobId });
-      } catch (e) {}
+      } catch (e) { }
     }
     stopTimer();
     progressOverlay?.classList.add('hidden');
@@ -1115,90 +1377,192 @@ document.addEventListener('DOMContentLoaded', () => {
   const convertBtn = document.getElementById('convert-btn');
   convertBtn?.addEventListener('click', async () => {
     if (convertBtn.classList.contains('disabled')) return;
-    
+
     // Set converting state
     convertBtn.classList.add('converting', 'disabled');
     const ctaText = convertBtn.querySelector('.cta-text');
     if (ctaText) ctaText.textContent = "Converting...";
-    
+
     let outputDir = "";
     try {
-        const conf: any = await invoke('get_config');
-        outputDir = conf.general?.output_dir || "";
-    } catch(e) {}
-    
+      const conf: any = await invoke('get_config');
+      outputDir = conf.general?.output_dir || "";
+    } catch (e) { }
+
     const jobId = 'job_' + Date.now();
     currentJobId = jobId;
-    
+
+    const filesToConvert = state.selectedFiles
+      .map((f, index) => ({ ...f, originalIndex: index }))
+      .filter(f => f.status !== 'completed');
+
+    if (filesToConvert.length === 0) {
+      convertBtn.classList.remove('converting', 'disabled');
+      if (ctaText) ctaText.textContent = "Convert Now";
+      return;
+    }
+
     const job = {
-        id: jobId,
-        type: state.conversionType,
-        files: state.selectedFiles,
-        outputFormat: state.outputFormat,
-        outputDir: outputDir,
-        compression: state.compression,
-        resize: state.resize,
-        watermark: state.watermark,
-        preserveMetadata: state.preserveMetadata,
-        naming: state.naming,
-        namingPattern: state.namingPattern
+      id: jobId,
+      type: state.conversionType,
+      files: filesToConvert,
+      outputFormat: state.outputFormat,
+      outputDir: outputDir,
+      compression: (state.showCompression && state.compressionEnabled) ? state.compression : 0,
+      smartConversion: (state.showCompression && state.smartConversion.enabled) ? state.smartConversion : { enabled: false, targetSize: 3, unit: 'MB', priority: 'balanced' },
+      resize: state.showAdvanced ? state.resize : { width: null, height: null, maintainAspect: true },
+      watermark: state.watermark,
+      preserveMetadata: state.showAdvanced ? state.preserveMetadata : false,
+      naming: state.showAdvanced ? state.naming : 'suffix',
+      namingPattern: state.showAdvanced ? state.namingPattern : '{name}_converted.{ext}',
+      mergeToSingleDocument: state.mergeToSingleDocument,
+      splitToMultipleImages: state.splitToMultipleImages
     };
-    
+
     const originalFiles = state.selectedFiles;
-    initProgressUI(state.conversionType, originalFiles, state.outputFormat, state.compression);
-    
+    initProgressUI(state.conversionType, filesToConvert, state.outputFormat, (state.showCompression && state.compressionEnabled) ? state.compression : 0);
+
+    // Mark only files to convert as waiting at the start
+    filesToConvert.forEach(f => {
+      const orig = originalFiles[f.originalIndex];
+      orig.status = 'waiting';
+      orig.progress = 0;
+    });
+    renderSelectedFiles();
+
     if (isTauri) {
       currentUnlisten = await listen(`progress_${jobId}`, (event: any) => {
-          const p = event.payload;
-          let displayProgress = p.progress;
-          if (isPaused) { displayProgress = pausedProgressValue; }
-          else { pausedProgressValue = p.progress; }
-          
-          if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
-          if (progressPercent) progressPercent.textContent = `${Math.floor(displayProgress)}%`;
-          
-          if (p.current_file) {
-              const name = p.current_file.split(/[/\\]/).pop();
-              if (progressFilename) progressFilename.textContent = name;
+        const p = event.payload;
+        let displayProgress = p.progress;
+        if (isPaused) { displayProgress = pausedProgressValue; }
+        else { pausedProgressValue = p.progress; }
+
+        if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
+        if (progressPercent) progressPercent.textContent = `${Math.floor(displayProgress)}%`;
+
+        if (p.current_file) {
+          const name = p.current_file.split(/[/\\]/).pop();
+          if (progressFilename) progressFilename.textContent = name;
+        }
+
+        // --- Per-file progress tracking in the select files area ---
+        if (p.status === 'converting' && p.file_progresses) {
+          filesToConvert.forEach((f, mappedIdx) => {
+            const originalIdx = f.originalIndex;
+            const originalFile = originalFiles[originalIdx];
+            const fileProgress = p.file_progresses[mappedIdx] || 0;
+            if (fileProgress === 100) {
+              if (originalFile.status !== 'completed') {
+                originalFile.status = 'completed';
+                originalFile.progress = 100;
+                updateFileItemProgress(originalIdx, 100, 'completed');
+              }
+            } else if (fileProgress > 0) {
+              if (originalFile.status !== 'processing' || originalFile.progress !== fileProgress) {
+                originalFile.status = 'processing';
+                originalFile.progress = fileProgress;
+                updateFileItemProgress(originalIdx, fileProgress, 'processing');
+              }
+            }
+          });
+        } else if (p.status === 'converting' && p.current_file && !p.file_progresses) {
+          // Fallback for smart conversion or older versions
+          const currentIdx = filesToConvert.findIndex(f => f.path === p.current_file);
+          if (currentIdx !== -1) {
+            filesToConvert.forEach((f, idx) => {
+              const originalIdx = f.originalIndex;
+              const originalFile = originalFiles[originalIdx];
+              if (idx < currentIdx) {
+                if (originalFile.status !== 'completed') {
+                  originalFile.status = 'completed';
+                  originalFile.progress = 100;
+                  updateFileItemProgress(originalIdx, 100, 'completed');
+                }
+              } else if (idx === currentIdx) {
+                originalFile.status = 'processing';
+                originalFile.progress = displayProgress; // roughly
+                updateFileItemProgress(originalIdx, displayProgress, 'processing');
+              }
+            });
           }
-          
-          updateSpeedAndEta(displayProgress, totalBytesToProcess);
-          updateProgressStages(displayProgress, state.compression > 0, 'converting');
-          
-          if (p.status === 'completed' || p.status === 'failed' || p.status === 'partial') {
-              if (currentUnlisten) { currentUnlisten(); currentUnlisten = null; }
-              const elapsedMs = Date.now() - startTimestamp;
-              const outFiles = p.output_files || [];
-              setTimeout(() => {
-                handleConversionComplete(p.status, originalFiles, outputDir, elapsedMs, outFiles);
-              }, 300);
+        }
+
+        updateSpeedAndEta(displayProgress, totalBytesToProcess);
+        updateProgressStages(displayProgress, state.compression > 0, 'converting');
+
+        if (p.status === 'completed' || p.status === 'failed' || p.status === 'partial') {
+          if (currentUnlisten) { currentUnlisten(); currentUnlisten = null; }
+          const elapsedMs = Date.now() - startTimestamp;
+          const outFiles = p.output_files || [];
+
+          if (p.target_met === false && p.closest_size_bytes) {
+            const mb = (p.closest_size_bytes / (1024 * 1024)).toFixed(2);
+            const warnEl = document.getElementById('smart-warning');
+            const warnText = document.getElementById('smart-warning-text');
+            if (warnEl && warnText) {
+              warnText.textContent = `Closest achievable: ~${mb}MB`;
+              warnEl.style.display = 'flex';
+              document.getElementById('smart-warning-accept')?.addEventListener('click', () => {
+                warnEl.style.display = 'none';
+              }, { once: true });
+            }
           }
+
+          setTimeout(() => {
+            handleConversionComplete(p.status, originalFiles, outputDir, elapsedMs, outFiles);
+          }, 300);
+        }
       });
-      
+
       try {
+        if (job.smartConversion && job.smartConversion.enabled) {
+          await invoke('start_smart_conversion', { job });
+        } else {
           await invoke('start_conversion', { job });
-      } catch(e) {
-          console.error(e);
-          alert("Failed to start conversion: " + e);
-          if (progressOverlay) progressOverlay.classList.add('hidden');
-          convertBtn.classList.remove('converting');
-          updateConvertBtnState();
-          if (ctaText) ctaText.textContent = "Convert Now";
+        }
+      } catch (e) {
+        console.error(e);
+        alert("Failed to start conversion: " + e);
+        if (progressOverlay) progressOverlay.classList.add('hidden');
+        convertBtn.classList.remove('converting');
+        updateConvertBtnState();
+        if (ctaText) ctaText.textContent = "Convert Now";
       }
     } else {
       let progressVal = 0;
+      let currentFileIdx = 0;
+      const totalFiles = originalFiles.length;
+      const eachShare = 100 / totalFiles;
+
       const interval = setInterval(() => {
         if (isPaused) return;
         progressVal += 25;
-        const currentFile = originalFiles[0]?.name || "file";
+        const currentFile = originalFiles[currentFileIdx]?.name || "file";
         const isDone = progressVal >= 100;
-        
+
         if (progressBarFill) progressBarFill.style.width = `${Math.min(100, progressVal)}%`;
         if (progressPercent) progressPercent.textContent = `${Math.min(100, progressVal)}%`;
         if (progressFilename) progressFilename.textContent = currentFile;
 
+        // Update per-file progress in the file list
+        const newFileIdx = Math.min(totalFiles - 1, Math.floor(progressVal / eachShare));
+        // Mark completed files
+        for (let i = currentFileIdx; i < newFileIdx; i++) {
+          originalFiles[i].status = 'completed';
+          originalFiles[i].progress = 100;
+          updateFileItemProgress(i, 100, 'completed');
+        }
+        currentFileIdx = newFileIdx;
+        if (!isDone) {
+          const completedBefore = currentFileIdx * eachShare;
+          const filePct = Math.min(100, ((progressVal - completedBefore) / eachShare) * 100);
+          originalFiles[currentFileIdx].status = 'processing';
+          originalFiles[currentFileIdx].progress = filePct;
+          updateFileItemProgress(currentFileIdx, filePct, 'processing');
+        }
+
         updateProgressStages(progressVal, state.compression > 0, isDone ? 'completed' : 'converting');
-        
+
         if (isDone) {
           clearInterval(interval);
           const elapsedMs = Date.now() - startTimestamp;
@@ -1216,9 +1580,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('progress-cancel-btn')?.addEventListener('click', async () => {
-     if (progressOverlay) progressOverlay.classList.add('hidden');
-     const openFolderBtn = document.getElementById('progress-open-folder-btn');
-     if (openFolderBtn) openFolderBtn.classList.add('hidden');
+    if (progressOverlay) progressOverlay.classList.add('hidden');
+    const openFolderBtn = document.getElementById('progress-open-folder-btn');
+    if (openFolderBtn) openFolderBtn.classList.add('hidden');
   });
 
   document.getElementById('btn-change-outdir')?.addEventListener('click', async () => {
@@ -1355,7 +1719,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('sys-cpu-threads')!.textContent = p?.cpu?.threads ? `${p.cpu.threads} threads available` : 'Unknown threads';
       document.getElementById('sys-gpu-name')!.textContent = p?.gpu?.name || 'Unknown GPU';
       document.getElementById('sys-gpu-sub')!.textContent = p?.gpu?.available ? 'Hardware acceleration active' : 'No hardware acceleration detected';
-      
+
       const gpuBadge = document.getElementById('sys-gpu-badge');
       if (gpuBadge) {
         if (p?.gpu?.available) {
@@ -1371,7 +1735,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const ramTotalGb = p?.ram?.total_gb ?? 0;
       document.getElementById('sys-ram-used')!.textContent = `${ramUsedGb.toFixed(1)} GB`;
       document.getElementById('sys-ram-total')!.textContent = `${ramTotalGb.toFixed(1)} GB`;
-      
+
       const ramPercent = ramTotalGb > 0 ? (ramUsedGb / ramTotalGb) * 100 : 0;
       document.getElementById('sys-ram-bar')!.style.width = `${ramPercent.toFixed(1)}%`;
 
@@ -1380,7 +1744,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const diskUsedGb = diskTotalGb - diskFreeGb;
       document.getElementById('sys-disk-free')!.textContent = `${diskFreeGb.toFixed(1)} GB free`;
       document.getElementById('sys-disk-total')!.textContent = `${diskTotalGb.toFixed(1)} GB`;
-      
+
       const diskPercent = diskTotalGb > 0 ? (diskUsedGb / diskTotalGb) * 100 : 0;
       document.getElementById('sys-disk-bar')!.style.width = `${diskPercent.toFixed(1)}%`;
 
@@ -1388,7 +1752,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('sys-os-sub')!.textContent = `${p?.os?.version ?? ''} — ${p?.os?.arch ?? ''}`;
       document.getElementById('sys-runtime-tauri')!.textContent = `Tauri v${p?.runtime?.tauri ?? '2.2.1'}`;
       document.getElementById('sys-runtime-sub')!.textContent = `WebView2 — Rust ${p?.runtime?.rust ?? 'Unknown'}`;
-      
+
       const h = health as any;
       let allReady = true;
       ['ffmpeg', 'magick', 'pandoc'].forEach(e => {
@@ -1396,10 +1760,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!d.found) {
           allReady = false;
         }
-        
+
         const versionEl = document.getElementById(`engine-${e}-version`);
         if (versionEl) versionEl.textContent = d.found ? `v${d.version}` : 'Not Found';
-        
+
         const dot = document.getElementById(`engine-${e}-dot`);
         const statusText = document.getElementById(`engine-${e}-status`);
         if (d.found) {
@@ -1445,16 +1809,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const s = stats as any;
       const statFiles = document.getElementById('statFiles');
       if (statFiles) statFiles.setAttribute('data-target', s.total_files_converted);
-      
+
       const statFormats = document.getElementById('statFormats');
       if (statFormats) statFormats.setAttribute('data-target', s.total_formats_used);
-      
+
       const statSaved = document.getElementById('statSaved');
       if (statSaved) statSaved.setAttribute('data-target-gb', (s.total_space_saved_bytes / 1024 / 1024 / 1024).toFixed(1));
-      
+
       const statTime = document.getElementById('statTime');
       if (statTime) statTime.setAttribute('data-target-hr', (s.estimated_cloud_time_saved_seconds / 3600).toFixed(1));
-      
+
     } catch (e) {
       console.error("Failed to load about data", e);
     }
@@ -1465,12 +1829,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.getElementById('btn-check-updates') as HTMLButtonElement;
       btn.disabled = true;
       btn.textContent = 'Checking...';
-      
+
       const update: any = await invoke('check_for_update');
-      
+
       btn.disabled = false;
       btn.textContent = 'Check for Updates';
-      
+
       if (update.available) {
         await message(
           `A new version (${update.latest_version}) is available!\n\nRelease notes:\n${update.release_notes.join('\n')}`,
@@ -1497,7 +1861,7 @@ document.addEventListener('DOMContentLoaded', () => {
   accordions.forEach(acc => {
     acc.addEventListener('click', async () => {
       const isExpanded = acc.getAttribute('aria-expanded') === 'true';
-      
+
       accordions.forEach(a => {
         a.setAttribute('aria-expanded', 'false');
         (a.nextElementSibling as HTMLElement).style.height = '0';
@@ -1508,7 +1872,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = acc.nextElementSibling as HTMLElement;
         const inner = body.querySelector('.license-body-inner') as HTMLElement;
         const name = acc.querySelector('.license-name')!.textContent!.toLowerCase();
-        
+
         if (inner.textContent === 'Loading...') {
           try {
             const resp = await fetch(`/licenses/${name}.txt`);
@@ -1526,25 +1890,25 @@ document.addEventListener('DOMContentLoaded', () => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add('visible');
-        
+
         if (entry.target.classList.contains('stat-grid')) {
           const animateCounter = (el: HTMLElement, target: number, isFloat = false, suffix = '') => {
             let start = 0;
             const duration = 1500;
             const startTime = performance.now();
-            
+
             const step = (now: number) => {
               const elapsed = now - startTime;
               const progress = Math.min(elapsed / duration, 1);
               const easeOut = 1 - Math.pow(1 - progress, 3);
               const current = start + (target - start) * easeOut;
-              
+
               if (isFloat) {
                 el.textContent = `${current.toFixed(1)} ${suffix}`;
               } else {
                 el.textContent = `${Math.floor(current)} ${suffix}`;
               }
-              
+
               if (progress < 1) requestAnimationFrame(step);
             };
             requestAnimationFrame(step);
@@ -1552,16 +1916,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const fEl = document.getElementById('statFiles');
           if (fEl) animateCounter(fEl, parseInt(fEl.getAttribute('data-target') || '0'));
-          
+
           const fmtEl = document.getElementById('statFormats');
           if (fmtEl) animateCounter(fmtEl, parseInt(fmtEl.getAttribute('data-target') || '0'));
-          
+
           const sEl = document.getElementById('statSaved');
           if (sEl) animateCounter(sEl, parseFloat(sEl.getAttribute('data-target-gb') || '0'), true, 'GB');
-          
+
           const tEl = document.getElementById('statTime');
           if (tEl) animateCounter(tEl, parseFloat(tEl.getAttribute('data-target-hr') || '0'), true, 'hrs');
-          
+
           observer.unobserve(entry.target);
         }
       }
@@ -1590,17 +1954,17 @@ document.addEventListener('DOMContentLoaded', () => {
       alert("Settings reset. Please restart the app.");
     }
   });
-  
+
   const updateModalOverlay = document.getElementById('update-modal-overlay');
   document.getElementById('btn-check-updates')?.addEventListener('click', async () => {
     try {
       const btn = document.getElementById('btn-check-updates')!;
       const originalText = btn.innerHTML;
       btn.innerHTML = 'Checking...';
-      
+
       const update = await invoke('check_for_update') as any;
       btn.innerHTML = originalText;
-      
+
       if (update.available) {
         document.getElementById('modal-latest-version')!.textContent = `v${update.latest_version}`;
         document.getElementById('modal-current-version')!.textContent = `v${update.current_version}`;
@@ -1619,7 +1983,7 @@ document.addEventListener('DOMContentLoaded', () => {
       alert("Failed to check for updates");
     }
   });
-  
+
   document.getElementById('modalClose')?.addEventListener('click', () => updateModalOverlay?.classList.remove('active'));
   document.getElementById('btn-later')?.addEventListener('click', () => updateModalOverlay?.classList.remove('active'));
 
@@ -1628,11 +1992,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const historyLimit = 10;
   let allHistoryEntries: any[] = [];
   let filteredHistoryEntries: any[] = [];
+  let currentHistoryDateStr = '';
+
+  const getDateString = (timestamp: number) => {
+    const d = new Date(timestamp);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  };
+
+  const getRelativeTime = (timestamp: number) => {
+    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    const elapsed = (timestamp - Date.now()) / 1000;
+    if (Math.abs(elapsed) < 60) return rtf.format(Math.round(elapsed), 'second');
+    if (Math.abs(elapsed) < 3600) return rtf.format(Math.round(elapsed / 60), 'minute');
+    if (Math.abs(elapsed) < 86400) return rtf.format(Math.round(elapsed / 3600), 'hour');
+    return rtf.format(Math.round(elapsed / 86400), 'day');
+  };
 
   const loadHistoryData = async (append = false) => {
     try {
       if (!append) {
         historyOffset = 0;
+        currentHistoryDateStr = '';
         const historyRes: any = await invoke('get_conversion_history', { limit: 200, offset: 0 });
         allHistoryEntries = historyRes.entries || [];
       }
@@ -1660,36 +2046,78 @@ document.addEventListener('DOMContentLoaded', () => {
       let html = '';
       pageEntries.forEach((e: any) => {
         let name = e.input_files && e.input_files[0] ? e.input_files[0].name : 'Unknown File';
-        let date = isNaN(Number(e.timestamp)) 
-          ? new Date(e.timestamp).toLocaleString()
-          : new Date(parseInt(e.timestamp) * 1000).toLocaleString();
-        
-        let iconHtml = '';
-        if (e.status === 'completed') {
-           iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
-        } else if (e.status === 'failed') {
-           iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
-        } else {
-           iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>`;
+        let dateObj = isNaN(Number(e.timestamp))
+          ? new Date(e.timestamp).getTime()
+          : parseInt(e.timestamp) * 1000;
+        let relativeTime = getRelativeTime(dateObj);
+        let dateStr = getDateString(dateObj);
+
+        if (dateStr !== currentHistoryDateStr) {
+          html += `<h3 style="margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.5px; text-transform: uppercase;">${dateStr}</h3>`;
+          currentHistoryDateStr = dateStr;
         }
-        
+
+        let originalSize = 0;
+        if (e.input_files) {
+          e.input_files.forEach((f: any) => { originalSize += f.size_bytes || f.size || 0; });
+        }
+        let convertedSize = 0;
+        if (e.output_files) {
+          e.output_files.forEach((f: any) => { convertedSize += f.size_bytes || f.size || 0; });
+        }
+
+        let inExt = e.input_files && e.input_files[0] ? (e.input_files[0].detected_format || e.input_files[0].name.split('.').pop()) : '';
+        if (inExt) inExt = inExt.toUpperCase();
+        let outExt = e.output_format ? e.output_format.toUpperCase() : '';
+        let iconHtml = '';
+        let avatarStyle = 'background: rgba(255,255,255,0.03); border: 1px solid var(--border-default);';
+        if (e.status === 'completed') {
+          iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>`;
+          avatarStyle = 'background: rgba(48, 209, 88, 0.1); border: 1px solid rgba(48, 209, 88, 0.25);';
+        } else if (e.status === 'failed') {
+          iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+          avatarStyle = 'background: rgba(229, 72, 77, 0.1); border: 1px solid rgba(229, 72, 77, 0.25);';
+        } else {
+          iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
+        }
+
         let outPath = e.output_files && e.output_files[0] ? e.output_files[0].path : '';
-        
+
         html += `
           <div class="step-card" style="display: flex; align-items: center; justify-content: space-between; padding: 16px;">
             <div style="display: flex; align-items: center; gap: 16px;">
-              <div style="width: 40px; height: 40px; border-radius: 8px; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-default);">
+              <div style="width: 44px; height: 44px; border-radius: 10px; ${avatarStyle} display: flex; align-items: center; justify-content: center;">
                 ${iconHtml}
               </div>
-              <div>
-                <h4 style="margin: 0; font-size: 14px;">${name} <span style="color: var(--text-secondary); margin-left: 8px;">→ ${e.output_format.toUpperCase()}</span></h4>
-                <span style="font-size: 12px; color: var(--text-secondary);">${date} • ${e.status}</span>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <h4 style="margin: 0; font-size: 15px; font-weight: 600;">${name}</h4>
+                  <span style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); background: rgba(0, 217, 255, 0.1); padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(0, 217, 255, 0.2);">${inExt} → ${outExt}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--text-secondary);">
+                  <span><span style="opacity: 0.7;">Original</span> <strong style="color: var(--text-primary); font-weight: 600;">${formatBytes(originalSize)}</strong></span>
+                  <span style="opacity: 0.5;">•</span>
+                  <span><span style="opacity: 0.7;">Converted</span> <strong style="color: var(--text-primary); font-weight: 600;">${formatBytes(convertedSize)}</strong></span>
+                  <span style="opacity: 0.5;">•</span>
+                  <span>${relativeTime}</span>
+                </div>
               </div>
             </div>
-            <div>
-              <button class="icon-btn btn-open-output-history" aria-label="Open Output" data-path="${outPath}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="history-action-btn btn-open-output-history" aria-label="Open Output" data-path="${outPath}" title="Open File">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+              <button class="history-action-btn btn-delete-file-history" aria-label="Delete File and History" data-id="${e.id}" data-path="${outPath}" title="Permanently Delete File" style="color: var(--error);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+              <button class="history-action-btn btn-clear-history-item" aria-label="Clear History Only" data-id="${e.id}" title="Remove from History" style="margin-left: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
               </button>
             </div>
@@ -1728,11 +2156,43 @@ document.addEventListener('DOMContentLoaded', () => {
               await invoke('open_path', { path });
             } catch (err) {
               console.error('Failed to open output:', err);
+              alert("Failed to open output: " + err);
             }
           }
         });
       });
-    } catch(e) {
+
+      document.querySelectorAll('.btn-delete-file-history').forEach(btn => {
+        btn.addEventListener('click', async (evt) => {
+          const id = (evt.currentTarget as HTMLElement).getAttribute('data-id');
+          const path = (evt.currentTarget as HTMLElement).getAttribute('data-path');
+          if (id && confirm("Are you sure you want to permanently delete this converted file and remove it from history?")) {
+            try {
+              await invoke('delete_file_and_history_item', { id, filePath: path || '' });
+              loadHistoryData(false);
+            } catch (err) {
+              console.error('Failed to delete file and history:', err);
+              alert("Failed to delete file: " + err);
+            }
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-clear-history-item').forEach(btn => {
+        btn.addEventListener('click', async (evt) => {
+          const id = (evt.currentTarget as HTMLElement).getAttribute('data-id');
+          if (id) {
+            try {
+              await invoke('delete_conversion_history_item', { id });
+              loadHistoryData(false);
+            } catch (err) {
+              console.error('Failed to clear history item:', err);
+              alert("Failed to clear history item: " + err);
+            }
+          }
+        });
+      });
+    } catch (e) {
       console.error(e);
     }
   };
@@ -1740,7 +2200,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('history-search')?.addEventListener('input', () => {
     loadHistoryData(false);
   });
-  
+
   document.getElementById('clear-history-btn')?.addEventListener('click', async () => {
     if (confirm(t("confirm_clear_history"))) {
       await invoke('clear_conversion_history');
@@ -1748,19 +2208,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.getElementById('open-folder-btn')?.addEventListener('click', async () => {
-    try {
-      const conf: any = await invoke('get_config');
-      const outDir = conf.general?.output_dir;
-      if (outDir) {
-        invoke('open_path', { path: outDir });
-      } else {
-        alert(t("default_output_not_set"));
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  });
   // --- BATCH CONVERSION PANEL LOGIC ---
   const batchDropZone = document.getElementById('batch-drop-zone');
   const batchListContainer = document.getElementById('batch-list-container');
@@ -1809,7 +2256,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.batchFiles.length === 0) {
       batchListContainer.innerHTML = `<p style="color: var(--text-secondary); text-align: center;">${t('no_files_batch')}</p>`;
     } else {
-      let html = `<div class="selected-files-list" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">`;
+      let html = `<div class="selected-files-list" style="display: flex; flex-direction: column; gap: 8px;">`;
       state.batchFiles.forEach((file, index) => {
         html += `
           <div class="file-item">
@@ -1826,7 +2273,26 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       });
       html += `</div>`;
+      html += `
+        <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+          <button id="batch-clear-all-btn" style="background: transparent; border: 1px solid var(--border-default); color: var(--error); font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; transition: all 0.2s;"
+            onmouseover="this.style.background='rgba(239,68,68,0.1)'; this.style.borderColor='var(--error)';"
+            onmouseout="this.style.background='transparent'; this.style.borderColor='var(--border-default)';">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Clear All
+          </button>
+        </div>
+      `;
       batchListContainer.innerHTML = html;
+
+      document.getElementById('batch-clear-all-btn')?.addEventListener('click', () => {
+        state.batchFiles = [];
+        renderBatchFiles();
+        updateBatchConvertBtnState();
+      });
 
       document.querySelectorAll('.remove-batch-file-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1852,7 +2318,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detected_mime: f.detected_mime,
           valid: f.valid
         }));
-        state.batchFiles = [...state.batchFiles, ...validatedFiles];
+        state.batchFiles = [...validatedFiles, ...state.batchFiles];
       } else {
         const newFiles = paths.map(name => ({
           path: name,
@@ -1862,7 +2328,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detected_mime: 'application/octet-stream',
           valid: true
         }));
-        state.batchFiles = [...state.batchFiles, ...newFiles];
+        state.batchFiles = [...newFiles, ...state.batchFiles];
       }
       renderBatchFiles();
       updateBatchConvertBtnState();
@@ -1916,98 +2382,105 @@ document.addEventListener('DOMContentLoaded', () => {
 
   batchConvertBtn?.addEventListener('click', async () => {
     if (batchConvertBtn.classList.contains('disabled')) return;
-    
+
     // Set converting state
     batchConvertBtn.classList.add('converting', 'disabled');
     const ctaText = batchConvertBtn.querySelector('.cta-text');
     if (ctaText) ctaText.textContent = "Converting...";
-    
+
     let outputDir = "";
     try {
-        const conf: any = await invoke('get_config');
-        outputDir = conf.general?.output_dir || "";
-    } catch(e) {}
-    
+      const conf: any = await invoke('get_config');
+      outputDir = conf.general?.output_dir || "";
+    } catch (e) { }
+
     const jobId = 'job_batch_' + Date.now();
     currentJobId = jobId;
-    
+
+    const filesToConvert = state.batchFiles.filter(f => f.status !== 'completed');
+    if (filesToConvert.length === 0) {
+      batchConvertBtn.classList.remove('converting', 'disabled');
+      if (ctaText) ctaText.textContent = "Convert Files";
+      return;
+    }
+
     const job = {
-        id: jobId,
-        type: 'batch',
-        files: state.batchFiles,
-        outputFormat: batchOutputFormat,
-        outputDir: outputDir,
-        compression: batchCompression,
-        resize: { width: null, height: null, maintainAspect: true },
-        watermark: { enabled: false, text: '', position: 'bottom-right', opacity: 50, fontSize: 24 },
-        preserveMetadata: state.preserveMetadata,
-        naming: 'suffix',
-        namingPattern: '{name}_converted.{ext}'
+      id: jobId,
+      type: 'batch',
+      files: filesToConvert,
+      outputFormat: batchOutputFormat,
+      outputDir: outputDir,
+      compression: state.showCompression ? batchCompression : 0,
+      resize: { width: null, height: null, maintainAspect: true },
+      watermark: { enabled: false, text: '', position: 'bottom-right', opacity: 50, fontSize: 24 },
+      preserveMetadata: state.showAdvanced ? state.preserveMetadata : false,
+      naming: 'suffix',
+      namingPattern: '{name}_converted.{ext}'
     };
-    
-    const originalFiles = state.batchFiles;
-    initProgressUI('batch', originalFiles, batchOutputFormat, batchCompression);
-    
+
+    const originalFiles = filesToConvert;
+    initProgressUI('batch', originalFiles, batchOutputFormat, state.showCompression ? batchCompression : 0);
+
     try {
-        state.currentJobId = jobId;
-        state.jobStatus = 'converting';
-        
-        currentUnlisten = await listen(`progress_${jobId}`, (event: any) => {
-            const data = event.payload as any;
-            
-            let displayProgress = data.progress;
-            if (isPaused) {
-              displayProgress = pausedProgressValue;
-            } else {
-              pausedProgressValue = data.progress;
-            }
-            
-            if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
-            if (progressPercent) progressPercent.textContent = `${Math.round(displayProgress)}%`;
-            
-            if (data.status === 'converting') {
-                if (progressFilename && data.current_file) {
-                    const name = data.current_file.split(/[/\\]/).pop() || data.current_file;
-                    progressFilename.textContent = name;
-                }
-                
-                const completed = Math.floor((displayProgress / 100) * originalFiles.length);
-                if (progressCount) progressCount.textContent = `${completed}/${originalFiles.length} files`;
-                
-                // Mini progress calculation for current converting file
-                const eachShare = 100 / originalFiles.length;
-                const fileIndex = Math.min(originalFiles.length - 1, Math.floor(displayProgress / eachShare));
-                const completedBefore = fileIndex * eachShare;
-                const currentFileProgress = Math.min(100, Math.max(0, ((displayProgress - completedBefore) / eachShare) * 100));
-                
-                if (batchFileProgressBarFill) batchFileProgressBarFill.style.width = `${currentFileProgress}%`;
-                if (batchFileProgressPercent) batchFileProgressPercent.textContent = `${Math.round(currentFileProgress)}%`;
-                
-                renderProgressQueue(data.current_file, displayProgress, originalFiles);
-                updateSpeedAndEta(displayProgress, totalBytesToProcess);
-                updateProgressStages(displayProgress, batchCompression > 0, 'converting');
-            } else if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled' || data.status === 'partial') {
-                if (currentUnlisten) {
-                    currentUnlisten();
-                    currentUnlisten = null;
-                }
-                
-                const elapsedMs = Date.now() - startTimestamp;
-                const outFiles = data.output_files || [];
-                setTimeout(() => {
-                  handleConversionComplete(data.status, originalFiles, outputDir, elapsedMs, outFiles);
-                }, 300);
-            }
-        });
-        
-        await invoke('start_conversion', { job });
-        
+      state.currentJobId = jobId;
+      state.jobStatus = 'converting';
+
+      currentUnlisten = await listen(`progress_${jobId}`, (event: any) => {
+        const data = event.payload as any;
+
+        let displayProgress = data.progress;
+        if (isPaused) {
+          displayProgress = pausedProgressValue;
+        } else {
+          pausedProgressValue = data.progress;
+        }
+
+        if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
+        if (progressPercent) progressPercent.textContent = `${Math.round(displayProgress)}%`;
+
+        if (data.status === 'converting') {
+          if (progressFilename && data.current_file) {
+            const name = data.current_file.split(/[/\\]/).pop() || data.current_file;
+            progressFilename.textContent = name;
+          }
+
+          const completed = Math.floor((displayProgress / 100) * originalFiles.length);
+          if (progressCount) progressCount.textContent = `${completed}/${originalFiles.length} files`;
+
+          // Mini progress calculation for current converting file
+          const eachShare = 100 / originalFiles.length;
+          const fileIndex = Math.min(originalFiles.length - 1, Math.floor(displayProgress / eachShare));
+          const completedBefore = fileIndex * eachShare;
+          const currentFileProgress = Math.min(100, Math.max(0, ((displayProgress - completedBefore) / eachShare) * 100));
+
+          if (batchFileProgressBarFill) batchFileProgressBarFill.style.width = `${currentFileProgress}%`;
+          if (batchFileProgressPercent) batchFileProgressPercent.textContent = `${Math.round(currentFileProgress)}%`;
+
+          renderProgressQueue(data.current_file, displayProgress, originalFiles);
+          updateSpeedAndEta(displayProgress, totalBytesToProcess);
+          updateProgressStages(displayProgress, batchCompression > 0, 'converting');
+        } else if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled' || data.status === 'partial') {
+          if (currentUnlisten) {
+            currentUnlisten();
+            currentUnlisten = null;
+          }
+
+          const elapsedMs = Date.now() - startTimestamp;
+          const outFiles = data.output_files || [];
+          setTimeout(() => {
+            handleConversionComplete(data.status, originalFiles, outputDir, elapsedMs, outFiles);
+          }, 300);
+        }
+      });
+
+      await invoke('start_conversion', { job });
+
     } catch (e) {
-        console.error(e);
-        if (progressOverlay) progressOverlay.classList.add('hidden');
-        batchConvertBtn.classList.remove('converting');
-        updateBatchConvertBtnState();
-        if (ctaText) ctaText.textContent = "Convert Files";
+      console.error(e);
+      if (progressOverlay) progressOverlay.classList.add('hidden');
+      batchConvertBtn.classList.remove('converting');
+      updateBatchConvertBtnState();
+      if (ctaText) ctaText.textContent = "Convert Files";
     }
   });
 
@@ -2053,7 +2526,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (compressFilesList.length === 0) {
       compressListContainer.innerHTML = `<p style="color: var(--text-secondary); text-align: center;">${t('no_files_compress')}</p>`;
     } else {
-      let html = `<div class="selected-files-list" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">`;
+      let html = `<div class="selected-files-list" style="display: flex; flex-direction: column; gap: 8px;">`;
       compressFilesList.forEach((file, index) => {
         html += `
           <div class="file-item">
@@ -2070,7 +2543,26 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       });
       html += `</div>`;
+      html += `
+        <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+          <button id="compress-clear-all-btn" style="background: transparent; border: 1px solid var(--border-default); color: var(--error); font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; transition: all 0.2s;"
+            onmouseover="this.style.background='rgba(239,68,68,0.1)'; this.style.borderColor='var(--error)';"
+            onmouseout="this.style.background='transparent'; this.style.borderColor='var(--border-default)';">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Clear All
+          </button>
+        </div>
+      `;
       compressListContainer.innerHTML = html;
+
+      document.getElementById('compress-clear-all-btn')?.addEventListener('click', () => {
+        compressFilesList = [];
+        renderCompressFiles();
+        updateCompressBtnState();
+      });
 
       document.querySelectorAll('.remove-compress-file-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -2096,7 +2588,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detected_mime: f.detected_mime,
           valid: f.valid
         }));
-        compressFilesList = [...compressFilesList, ...validatedFiles];
+        compressFilesList = [...validatedFiles, ...compressFilesList];
       } else {
         const newFiles = paths.map(name => ({
           path: name,
@@ -2106,7 +2598,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detected_mime: 'application/octet-stream',
           valid: true
         }));
-        compressFilesList = [...compressFilesList, ...newFiles];
+        compressFilesList = [...newFiles, ...compressFilesList];
       }
       renderCompressFiles();
       updateCompressBtnState();
@@ -2160,98 +2652,105 @@ document.addEventListener('DOMContentLoaded', () => {
 
   compressBtn?.addEventListener('click', async () => {
     if (compressBtn.classList.contains('disabled')) return;
-    
+
     // Set converting state
     compressBtn.classList.add('converting', 'disabled');
     const ctaText = compressBtn.querySelector('.cta-text');
     if (ctaText) ctaText.textContent = "Converting...";
-    
+
     let outputDir = "";
     try {
-        const conf: any = await invoke('get_config');
-        outputDir = conf.general?.output_dir || "";
-    } catch(e) {}
-    
+      const conf: any = await invoke('get_config');
+      outputDir = conf.general?.output_dir || "";
+    } catch (e) { }
+
     const jobId = 'job_compress_' + Date.now();
     currentJobId = jobId;
-    
+
+    const filesToConvert = compressFilesList.filter(f => f.status !== 'completed');
+    if (filesToConvert.length === 0) {
+      compressBtn.classList.remove('converting', 'disabled');
+      if (ctaText) ctaText.textContent = "Compress Files";
+      return;
+    }
+
     const job = {
-        id: jobId,
-        type: 'compression',
-        files: compressFilesList,
-        outputFormat: 'original',
-        outputDir: outputDir,
-        compression: compressLevel,
-        resize: { width: null, height: null, maintainAspect: true },
-        watermark: { enabled: false, text: '', position: 'bottom-right', opacity: 50, fontSize: 24 },
-        preserveMetadata: state.preserveMetadata,
-        naming: 'suffix',
-        namingPattern: '{name}_compressed.{ext}'
+      id: jobId,
+      type: 'compression',
+      files: filesToConvert,
+      outputFormat: 'original',
+      outputDir: outputDir,
+      compression: compressLevel,
+      resize: { width: null, height: null, maintainAspect: true },
+      watermark: { enabled: false, text: '', position: 'bottom-right', opacity: 50, fontSize: 24 },
+      preserveMetadata: state.preserveMetadata,
+      naming: 'suffix',
+      namingPattern: '{name}_compressed.{ext}'
     };
-    
-    const originalFiles = compressFilesList;
+
+    const originalFiles = filesToConvert;
     initProgressUI('compression', originalFiles, 'original', compressLevel);
-    
+
     try {
-        state.currentJobId = jobId;
-        state.jobStatus = 'converting';
-        
-        currentUnlisten = await listen(`progress_${jobId}`, (event: any) => {
-            const data = event.payload as any;
-            
-            let displayProgress = data.progress;
-            if (isPaused) {
-              displayProgress = pausedProgressValue;
-            } else {
-              pausedProgressValue = data.progress;
-            }
-            
-            if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
-            if (progressPercent) progressPercent.textContent = `${Math.round(displayProgress)}%`;
-            
-            if (data.status === 'converting') {
-                if (progressFilename && data.current_file) {
-                    const name = data.current_file.split(/[/\\]/).pop() || data.current_file;
-                    progressFilename.textContent = name;
-                }
-                
-                const completed = Math.floor((displayProgress / 100) * originalFiles.length);
-                if (progressCount) progressCount.textContent = `${completed}/${originalFiles.length} files`;
-                
-                // Mini progress calculation for current converting file
-                const eachShare = 100 / originalFiles.length;
-                const fileIndex = Math.min(originalFiles.length - 1, Math.floor(displayProgress / eachShare));
-                const completedBefore = fileIndex * eachShare;
-                const currentFileProgress = Math.min(100, Math.max(0, ((displayProgress - completedBefore) / eachShare) * 100));
-                
-                if (batchFileProgressBarFill) batchFileProgressBarFill.style.width = `${currentFileProgress}%`;
-                if (batchFileProgressPercent) batchFileProgressPercent.textContent = `${Math.round(currentFileProgress)}%`;
-                
-                renderProgressQueue(data.current_file, displayProgress, originalFiles);
-                updateSpeedAndEta(displayProgress, totalBytesToProcess);
-                updateProgressStages(displayProgress, compressLevel > 0, 'converting');
-            } else if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled' || data.status === 'partial') {
-                if (currentUnlisten) {
-                    currentUnlisten();
-                    currentUnlisten = null;
-                }
-                
-                const elapsedMs = Date.now() - startTimestamp;
-                const outFiles = data.output_files || [];
-                setTimeout(() => {
-                  handleConversionComplete(data.status, originalFiles, outputDir, elapsedMs, outFiles);
-                }, 300);
-            }
-        });
-        
-        await invoke('start_conversion', { job });
-        
+      state.currentJobId = jobId;
+      state.jobStatus = 'converting';
+
+      currentUnlisten = await listen(`progress_${jobId}`, (event: any) => {
+        const data = event.payload as any;
+
+        let displayProgress = data.progress;
+        if (isPaused) {
+          displayProgress = pausedProgressValue;
+        } else {
+          pausedProgressValue = data.progress;
+        }
+
+        if (progressBarFill) progressBarFill.style.width = `${displayProgress}%`;
+        if (progressPercent) progressPercent.textContent = `${Math.round(displayProgress)}%`;
+
+        if (data.status === 'converting') {
+          if (progressFilename && data.current_file) {
+            const name = data.current_file.split(/[/\\]/).pop() || data.current_file;
+            progressFilename.textContent = name;
+          }
+
+          const completed = Math.floor((displayProgress / 100) * originalFiles.length);
+          if (progressCount) progressCount.textContent = `${completed}/${originalFiles.length} files`;
+
+          // Mini progress calculation for current converting file
+          const eachShare = 100 / originalFiles.length;
+          const fileIndex = Math.min(originalFiles.length - 1, Math.floor(displayProgress / eachShare));
+          const completedBefore = fileIndex * eachShare;
+          const currentFileProgress = Math.min(100, Math.max(0, ((displayProgress - completedBefore) / eachShare) * 100));
+
+          if (batchFileProgressBarFill) batchFileProgressBarFill.style.width = `${currentFileProgress}%`;
+          if (batchFileProgressPercent) batchFileProgressPercent.textContent = `${Math.round(currentFileProgress)}%`;
+
+          renderProgressQueue(data.current_file, displayProgress, originalFiles);
+          updateSpeedAndEta(displayProgress, totalBytesToProcess);
+          updateProgressStages(displayProgress, compressLevel > 0, 'converting');
+        } else if (data.status === 'completed' || data.status === 'failed' || data.status === 'cancelled' || data.status === 'partial') {
+          if (currentUnlisten) {
+            currentUnlisten();
+            currentUnlisten = null;
+          }
+
+          const elapsedMs = Date.now() - startTimestamp;
+          const outFiles = data.output_files || [];
+          setTimeout(() => {
+            handleConversionComplete(data.status, originalFiles, outputDir, elapsedMs, outFiles);
+          }, 300);
+        }
+      });
+
+      await invoke('start_conversion', { job });
+
     } catch (e) {
-        console.error(e);
-        if (progressOverlay) progressOverlay.classList.add('hidden');
-        compressBtn.classList.remove('converting');
-        updateCompressBtnState();
-        if (ctaText) ctaText.textContent = "Compress Files";
+      console.error(e);
+      if (progressOverlay) progressOverlay.classList.add('hidden');
+      compressBtn.classList.remove('converting');
+      updateCompressBtnState();
+      if (ctaText) ctaText.textContent = "Compress Files";
     }
   });
 
@@ -2283,8 +2782,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (e.ctrlKey) {
       if (e.key.toLowerCase() === 'o') {
         e.preventDefault();
-        const activeDropZone = state.activeNav === 'batch' 
-          ? batchDropZone 
+        const activeDropZone = state.activeNav === 'batch'
+          ? batchDropZone
           : (state.activeNav === 'compression' ? compressDropZone : document.getElementById('drop-zone'));
         activeDropZone?.click();
       } else if (e.key === 'Enter') {

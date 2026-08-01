@@ -82,6 +82,16 @@ export async function startConversion(job: any): Promise<any> {
   }
 }
 
+export async function startSmartConversion(job: any, settings: any): Promise<any> {
+  try {
+    const result = await invoke<any>('start_smart_conversion', { job, settings });
+    return result;
+  } catch (e) {
+    console.error('Smart Conversion failed to start:', e);
+    throw e;
+  }
+}
+
 export async function cancelConversion(jobId: string): Promise<void> {
   try {
     await invoke('cancel_conversion', { jobId });

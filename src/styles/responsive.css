@@ -1,0 +1,133 @@
+/* --- RESPONSIVE LAYOUT (MOBILE & TABLET) --- */
+
+/* Mobile Sidebar (Hamburger Menu) */
+.hamburger-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: var(--border-radius-sm);
+  transition: background 0.2s;
+}
+
+.hamburger-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 998;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .right-panel {
+    width: 300px !important;
+  }
+
+  .logo-text span {
+    display: none;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+
+  /* Show hamburger, hide normal sidebar */
+  .hamburger-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -100%;
+    height: 100vh;
+    width: 260px;
+    z-index: 999;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .sidebar.mobile-open {
+    left: 0;
+  }
+
+  .sidebar-overlay.active {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Stack the layout */
+  .body-container {
+    flex-direction: column !important;
+  }
+
+  .view-panel {
+    flex-direction: column !important;
+    overflow-y: auto !important; /* MUST BE AUTO to allow scrolling the stacked layout! */
+    overflow-x: hidden;
+  }
+
+  /* Workspace and right panel */
+  .workspace {
+    padding: 16px !important;
+    overflow: visible !important;
+    flex: none !important;
+  }
+
+  .right-panel {
+    width: 100% !important;
+    border-left: none !important;
+    border-top: 1px solid var(--border-default);
+    padding: 16px !important;
+    overflow: visible !important;
+    flex: none !important;
+  }
+
+  .batch-workspace,
+  .compress-workspace {
+    flex-direction: column !important;
+  }
+
+  .batch-right-panel,
+  .compress-right-panel {
+    width: 100% !important;
+    border-left: none !important;
+    border-top: 1px solid var(--border-default) !important;
+    padding-top: 24px !important;
+  }
+
+  /* Components inside */
+  .type-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .header {
+    padding: 0 16px !important;
+  }
+
+  .header-right .outline-btn {
+    display: none;
+  }
+
+  .views-container {
+    overflow-y: auto !important;
+  }
+
+  .view-panel.active {
+    display: flex !important;
+  }
+}

@@ -10,6 +10,8 @@ mod db;
 mod file_manager;
 mod process_manager;
 mod parsers;
+mod smart_conversion;
+mod document_processor;
 
 fn main() {
     tauri::Builder::default()
@@ -35,6 +37,7 @@ fn main() {
             commands::get_system_profile,
             commands::validate_input_files,
             commands::start_conversion,
+            commands::start_smart_conversion,
             commands::cancel_conversion,
             commands::get_conversion_history,
             commands::open_output_folder,
@@ -46,7 +49,9 @@ fn main() {
             commands::get_engine_health,
             commands::open_path,
             commands::reset_config,
-            commands::check_for_update
+            commands::check_for_update,
+            commands::delete_conversion_history_item,
+            commands::delete_file_and_history_item
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -26,6 +26,7 @@ export interface AppState {
   outputDir: string;
   
   compression: number;
+  compressionEnabled: boolean;
   resize: { width: number | null; height: number | null; maintainAspect: boolean };
   quality: 'low' | 'medium' | 'high' | 'custom';
   customQuality: number;
@@ -40,6 +41,15 @@ export interface AppState {
     fontSize: number;
   };
   preserveMetadata: boolean;
+  mergeToSingleDocument: boolean;
+  splitToMultipleImages: boolean;
+  
+  smartConversion: {
+    enabled: boolean;
+    targetSize: number;
+    unit: 'MB' | 'KB';
+    priority: 'smaller' | 'balanced' | 'best';
+  };
   
   currentJobId: string | null;
   jobStatus: 'idle' | 'converting' | 'paused' | 'complete' | 'error';
@@ -65,6 +75,7 @@ const initialState: AppState = {
   outputDir: '',
   
   compression: 75,
+  compressionEnabled: true,
   resize: { width: null, height: null, maintainAspect: true },
   quality: 'high',
   customQuality: 80,
@@ -79,6 +90,15 @@ const initialState: AppState = {
     fontSize: 24
   },
   preserveMetadata: true,
+  mergeToSingleDocument: false,
+  splitToMultipleImages: false,
+  
+  smartConversion: {
+    enabled: false,
+    targetSize: 3,
+    unit: 'MB',
+    priority: 'best'
+  },
   
   currentJobId: null,
   jobStatus: 'idle',

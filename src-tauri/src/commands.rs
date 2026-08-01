@@ -31,6 +31,36 @@ pub async fn get_system_profile() -> Result<Value, String> {
     let total_disk_gb = total_disk_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
     let free_disk_gb = free_disk_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
 
+    let mut gpu_name = "System Graphics / Software Rendering".to_string();
+    let mut gpu_available = false;
+    let mut gpu_badge_text = "N/A".to_string();
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        
+        let mut cmd = std::process::Command::new("wmic");
+        cmd.args(&["path", "win32_VideoController", "get", "name", "/value"]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        
+        if let Ok(output) = cmd.output() {
+            let out_str = String::from_utf8_lossy(&output.stdout).replace("\0", "");
+            for line in out_str.lines() {
+                let line = line.trim();
+                if line.starts_with("Name=") {
+                    let name = line.trim_start_matches("Name=").trim().to_string();
+                    if !name.is_empty() {
+                        gpu_name = name;
+                        gpu_available = true;
+                        gpu_badge_text = "Active".to_string();
+                        break; // only take the first GPU
+                    }
+                }
+            }
+        }
+    }
+
     let profile = serde_json::json!({
         "cpu": {
             "model": cpu_model,
@@ -51,9 +81,9 @@ pub async fn get_system_profile() -> Result<Value, String> {
             "free_gb": free_disk_gb,
         },
         "gpu": {
-            "name": "System Graphics / Software Rendering",
-            "available": false,
-            "badge_text": "N/A"
+            "name": gpu_name,
+            "available": gpu_available,
+            "badge_text": gpu_badge_text
         },
         "runtime": {
             "tauri": "2.2.1",
@@ -143,6 +173,16 @@ pub async fn start_conversion(app: AppHandle, job: Value) -> Result<Value, Strin
         .map(|arr| arr.len())
         .unwrap_or(0);
     let job_id = process_manager::spawn_conversion(app, job).await?;
+    Ok(serde_json::json!({ "job_id": job_id, "total_files": files_count }))
+}
+
+#[tauri::command]
+pub async fn start_smart_conversion(app: AppHandle, job: Value) -> Result<Value, String> {
+    let files_count = job.get("files")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.len())
+        .unwrap_or(0);
+    let job_id = crate::smart_conversion::spawn_smart_conversion(app, job).await?;
     Ok(serde_json::json!({ "job_id": job_id, "total_files": files_count }))
 }
 
@@ -300,13 +340,18 @@ pub async fn get_config(app: AppHandle) -> Result<Value, String> {
 
 #[cfg(target_os = "windows")]
 fn set_launch_at_login_os(enable: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    
     let exe_path = std::env::current_exe()
         .map_err(|e| e.to_string())?
         .to_string_lossy()
         .to_string();
     
     if enable {
-        let status = std::process::Command::new("reg")
+        let mut cmd = std::process::Command::new("reg");
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let status = cmd
             .args(&[
                 "add",
                 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
@@ -324,7 +369,9 @@ fn set_launch_at_login_os(enable: bool) -> Result<(), String> {
             return Err("Failed to add registry run key".to_string());
         }
     } else {
-        let _ = std::process::Command::new("reg")
+        let mut cmd = std::process::Command::new("reg");
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd
             .args(&[
                 "delete",
                 "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
@@ -423,11 +470,13 @@ pub async fn get_engine_health(app: AppHandle) -> Result<Value, String> {
     let ffmpeg_status = check_binary_health(&app, "ffmpeg", &["-version"], r"ffmpeg version\s*(\S+)").await;
     let magick_status = check_binary_health(&app, "magick", &["-version"], r"ImageMagick\s*(\S+)").await;
     let pandoc_status = check_binary_health(&app, "pandoc", &["--version"], r"pandoc\s*(\S+)").await;
+    let typst_status = check_binary_health(&app, "typst", &["--version"], r"typst\s*(\S+)").await;
 
     Ok(serde_json::json!({
         "ffmpeg": ffmpeg_status,
         "imagemagick": magick_status,
-        "pandoc": pandoc_status
+        "pandoc": pandoc_status,
+        "typst": typst_status
     }))
 }
 
@@ -444,15 +493,52 @@ pub async fn open_path(app: AppHandle, path: String) -> Result<(), String> {
         }
     }
     
+    let path_is_dir = std::path::Path::new(&target_path).is_dir();
+
     // Use the native open command
     #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("explorer").arg(target_path).spawn();
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        
+        if path_is_dir {
+            let mut cmd = std::process::Command::new("explorer");
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let _ = cmd.arg(&target_path).spawn();
+        } else {
+            let mut cmd = std::process::Command::new("explorer");
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let _ = cmd
+                .arg("/select,")
+                .arg(&target_path)
+                .spawn();
+        }
+    }
     
     #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(target_path).spawn();
+    {
+        if path_is_dir {
+            let _ = std::process::Command::new("open").arg(&target_path).spawn();
+        } else {
+            let _ = std::process::Command::new("open")
+                .arg("-R")
+                .arg(&target_path)
+                .spawn();
+        }
+    }
     
     #[cfg(target_os = "linux")]
-    let _ = std::process::Command::new("xdg-open").arg(target_path).spawn();
+    {
+        let open_path = if path_is_dir {
+            target_path.clone()
+        } else {
+            std::path::Path::new(&target_path)
+                .parent()
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or(target_path.clone())
+        };
+        let _ = std::process::Command::new("xdg-open").arg(open_path).spawn();
+    }
 
     Ok(())
 }
@@ -470,10 +556,15 @@ async fn fetch_latest_release_via_curl() -> Result<Value, String> {
     let url = "https://api.github.com/repos/WelcomeAnowar/Converter/releases/latest";
     
     // Try curl first
-    let output = tokio::process::Command::new("curl")
-        .args(&["-s", "-H", "User-Agent: Filenova-App", url])
-        .output()
-        .await;
+    let mut std_curl = std::process::Command::new("curl");
+    std_curl.args(&["-s", "-H", "User-Agent: Filenova-App", url]);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        std_curl.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    }
+    let mut cmd = tokio::process::Command::from(std_curl);
+    let output = cmd.output().await;
     
     if let Ok(out) = output {
         if out.status.success() {
@@ -487,14 +578,17 @@ async fn fetch_latest_release_via_curl() -> Result<Value, String> {
     // Fallback: try PowerShell Invoke-WebRequest on Windows
     #[cfg(target_os = "windows")]
     {
-        let ps_output = tokio::process::Command::new("powershell")
-            .args(&[
-                "-NoProfile",
-                "-Command",
-                &format!("(Invoke-WebRequest -Uri '{}' -Headers @{{'User-Agent'='Filenova-App'}}).Content", url)
-            ])
-            .output()
-            .await;
+        use std::os::windows::process::CommandExt;
+        let mut std_ps = std::process::Command::new("powershell");
+        std_ps.creation_flags(0x08000000);
+        std_ps.args(&[
+            "-NoProfile",
+            "-Command",
+            &format!("(Invoke-WebRequest -Uri '{}' -Headers @{{'User-Agent'='Filenova-App'}}).Content", url)
+        ]);
+        
+        let mut ps_cmd = tokio::process::Command::from(std_ps);
+        let ps_output = ps_cmd.output().await;
         
         if let Ok(out) = ps_output {
             if out.status.success() {
@@ -594,3 +688,24 @@ mod tests {
         assert_eq!(detect_format("non_existent_file_at_all.xyz"), "UNKNOWN");
     }
 }
+
+#[tauri::command]
+pub async fn delete_conversion_history_item(app: AppHandle, id: String) -> Result<(), String> {
+    crate::db::delete_history_item(&app, &id).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn delete_file_and_history_item(app: AppHandle, id: String, file_path: String) -> Result<(), String> {
+    // Delete file if it exists
+    let path = std::path::Path::new(&file_path);
+    if path.exists() {
+        if let Err(e) = std::fs::remove_file(path) {
+            return Err(format!("Failed to delete file: {}", e));
+        }
+    }
+    // Delete history
+    crate::db::delete_history_item(&app, &id).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
