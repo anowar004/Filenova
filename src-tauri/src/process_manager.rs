@@ -31,6 +31,7 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
     tauri::async_runtime::spawn(async move {
         let total_files = files.len();
         let file_progresses = Arc::new(Mutex::new(vec![0.0; total_files]));
+        let max_emitted_progress = Arc::new(Mutex::new(0.0f64));
         let output_files_list = Arc::new(Mutex::new(Vec::new()));
         let has_errors = Arc::new(Mutex::new(false));
         let last_error = Arc::new(Mutex::new(None));
@@ -63,6 +64,7 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
             let file_val_c = file_val.clone();
             
             let file_progresses_c = file_progresses.clone();
+            let max_emitted_c = max_emitted_progress.clone();
             let output_files_list_c = output_files_list.clone();
             let has_errors_c = has_errors.clone();
             let last_error_c = last_error.clone();
@@ -109,12 +111,18 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                 let naming = j_c.get("naming").and_then(|v| v.as_str()).unwrap_or("original");
                 let naming_pattern = j_c.get("namingPattern").and_then(|v| v.as_str()).unwrap_or("{name}_converted.{ext}");
                 let merge_to_single_document = j_c.get("mergeToSingleDocument").and_then(|v| v.as_bool()).unwrap_or(false);
+                let merged_file_name = j_c.get("mergedFileName").and_then(|v| v.as_str()).unwrap_or("Merged_Document");
                 let split_to_multiple_images = j_c.get("splitToMultipleImages").and_then(|v| v.as_bool()).unwrap_or(false);
                 let conv_type = j_c.get("type").and_then(|v| v.as_str()).unwrap_or("unknown").to_string();
                 let all_files = j_c.get("files").and_then(|v| v.as_array()).cloned().unwrap_or_default();
                 
                 let file_stem = if merge_to_single_document {
-                    "Merged_Document".to_string()
+                    let clean_name = merged_file_name.trim();
+                    if clean_name.is_empty() {
+                        "Merged_Document".to_string()
+                    } else {
+                        clean_name.to_string()
+                    }
                 } else {
                     std::path::Path::new(&input_path).file_stem().unwrap_or_default().to_string_lossy().to_string()
                 };
@@ -190,8 +198,8 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                     {
                         let mut prog_lock = file_progresses_c.lock().unwrap();
                         if merge_to_single_document {
-                            for i in 0..total_files_f as usize { prog_lock[i] = 25.0; }
-                        } else { prog_lock[index] = 25.0; }
+                            for i in 0..total_files_f as usize { prog_lock[i] = f64::max(prog_lock[i], 25.0); }
+                        } else { prog_lock[index] = f64::max(prog_lock[index], 25.0); }
                     }
                     
                     let target_width = j_c.get("resize").and_then(|r| r.get("width")).and_then(|w| w.as_u64()).map(|w| w as u32);
@@ -221,8 +229,8 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                             {
                                 let mut prog_lock = file_progresses_c.lock().unwrap();
                                 if merge_to_single_document {
-                                    for i in 0..total_files_f as usize { prog_lock[i] = 75.0; }
-                                } else { prog_lock[index] = 75.0; }
+                                    for i in 0..total_files_f as usize { prog_lock[i] = f64::max(prog_lock[i], 75.0); }
+                                } else { prog_lock[index] = f64::max(prog_lock[index], 75.0); }
                             }
                         },
                         Err(e) => {
@@ -240,87 +248,132 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                         cmd = cmd.env("MAGICK_OCL_DEVICE", "OFF");
                     }
                     cmd = cmd.arg("-monitor");
-                    let is_multi_frame_output = matches!(ext.to_lowercase().as_str(), "gif" | "pdf" | "tiff" | "tif" | "ico");
                     
-                    let get_input_arg = |path: &str| -> String {
-                        let path_ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
-                        let is_multi_frame_input = matches!(path_ext.as_str(), "ico" | "gif" | "tiff" | "tif" | "webp" | "psd" | "psb" | "heic");
-                        if is_multi_frame_input && !is_multi_frame_output && !split_to_multiple_images {
-                            format!("{}[0]", path)
-                        } else {
-                            path.to_string()
-                        }
-                    };
-
-                    if merge_to_single_document {
-                        if !intermediate_pngs.is_empty() {
-                            for png in &intermediate_pngs {
-                                cmd = cmd.arg(png.to_string_lossy().to_string());
-                            }
-                        } else {
-                            for f in all_files.iter() {
-                                if let Some(p) = f.get("path").and_then(|v| v.as_str()) {
-                                    cmd = cmd.arg(get_input_arg(p));
+                    let is_doc_output = matches!(ext.to_lowercase().as_str(), "pdf" | "docx" | "odt" | "rtf" | "epub" | "xps");
+                    if is_doc_output {
+                        let doc_layout = j_c.get("documentLayout");
+                        let watermark = j_c.get("watermark");
+                        
+                        let mut img_paths = Vec::new();
+                        if merge_to_single_document {
+                            if !intermediate_pngs.is_empty() {
+                                for png in &intermediate_pngs {
+                                    img_paths.push(png.to_string_lossy().to_string());
+                                }
+                            } else {
+                                for f in all_files.iter() {
+                                    if let Some(p) = f.get("path").and_then(|v| v.as_str()) {
+                                        img_paths.push(p.to_string());
+                                    }
                                 }
                             }
+                        } else {
+                            if !intermediate_pngs.is_empty() {
+                                for png in &intermediate_pngs {
+                                    img_paths.push(png.to_string_lossy().to_string());
+                                }
+                            } else {
+                                img_paths.push(input_path.clone());
+                            }
+                        }
+
+                        let pipeline_args = crate::image_pdf_pipeline::build_pipeline_args(
+                            &img_paths,
+                            doc_layout,
+                            compression,
+                            preserve_metadata,
+                            watermark,
+                        );
+
+                        for arg in pipeline_args {
+                            cmd = cmd.arg(arg);
                         }
                     } else {
-                        if !intermediate_pngs.is_empty() {
-                            for png in &intermediate_pngs {
-                                cmd = cmd.arg(png.to_string_lossy().to_string());
+                        let is_multi_frame_output = matches!(ext.to_lowercase().as_str(), "gif" | "pdf" | "tiff" | "tif" | "ico");
+                        let get_input_arg = |path: &str| -> String {
+                            let path_ext = std::path::Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+                            let is_multi_frame_input = matches!(path_ext.as_str(), "ico" | "gif" | "tiff" | "tif" | "webp" | "psd" | "psb" | "heic");
+                            if is_multi_frame_input && !is_multi_frame_output && !split_to_multiple_images {
+                                format!("{}[0]", path)
+                            } else {
+                                path.to_string()
+                            }
+                        };
+
+                        if merge_to_single_document {
+                            if !intermediate_pngs.is_empty() {
+                                for png in &intermediate_pngs {
+                                    cmd = cmd.arg(png.to_string_lossy().to_string());
+                                }
+                            } else {
+                                for f in all_files.iter() {
+                                    if let Some(p) = f.get("path").and_then(|v| v.as_str()) {
+                                        cmd = cmd.arg(get_input_arg(p));
+                                    }
+                                }
                             }
                         } else {
-                            cmd = cmd.arg(get_input_arg(&input_path));
-                        }
-                    }
-                    
-                    if !preserve_metadata {
-                        cmd = cmd.arg("-strip");
-                    }
-                    
-                    if conv_type == "doc-img" && !split_to_multiple_images {
-                        cmd = cmd.arg("-append");
-                    }
-                    
-                    let q = 100.0 - compression;
-                    cmd = cmd.arg("-quality").arg(format!("{}", q as i32));
-                    
-                    if let Some(resize) = j_c.get("resize") {
-                        let w = resize.get("width").and_then(|v| v.as_i64());
-                        let h = resize.get("height").and_then(|v| v.as_i64());
-                        let maintain = resize.get("maintainAspect").and_then(|v| v.as_bool()).unwrap_or(true);
-                        
-                        match (w, h) {
-                            (Some(width), Some(height)) => {
-                                let arg = if maintain { format!("{}x{}", width, height) } else { format!("{}x{}!", width, height) };
-                                cmd = cmd.arg("-resize").arg(arg);
+                            if !intermediate_pngs.is_empty() {
+                                for png in &intermediate_pngs {
+                                    cmd = cmd.arg(png.to_string_lossy().to_string());
+                                }
+                            } else {
+                                cmd = cmd.arg(get_input_arg(&input_path));
                             }
-                            (Some(width), None) => { cmd = cmd.arg("-resize").arg(format!("{}", width)); }
-                            (None, Some(height)) => { cmd = cmd.arg("-resize").arg(format!("x{}", height)); }
-                            _ => {}
                         }
-                    }
-                    
-                    if let Some(watermark) = j_c.get("watermark") {
-                        if watermark.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
-                            let text = watermark.get("text").and_then(|v| v.as_str()).unwrap_or("Filenova");
-                            let pos = watermark.get("position").and_then(|v| v.as_str()).unwrap_or("bottom-right");
-                            let opacity = watermark.get("opacity").and_then(|v| v.as_f64()).unwrap_or(50.0) / 100.0;
-                            let size = watermark.get("fontSize").and_then(|v| v.as_i64()).unwrap_or(24);
+                        
+                        if !preserve_metadata {
+                            cmd = cmd.arg("-strip");
+                        }
+                        
+                        if conv_type == "doc-img" && !split_to_multiple_images {
+                            cmd = cmd.arg("-append");
+                        }
+                        
+                        let q = if compression > 0.0 {
+                            (100.0 - (compression * 0.2)).clamp(85.0, 100.0)
+                        } else {
+                            95.0
+                        };
+                        cmd = cmd.arg("-quality").arg(format!("{}", q as i32));
+
+                        if let Some(resize) = j_c.get("resize") {
+                            let w = resize.get("width").and_then(|v| v.as_i64());
+                            let h = resize.get("height").and_then(|v| v.as_i64());
+                            let maintain = resize.get("maintainAspect").and_then(|v| v.as_bool()).unwrap_or(true);
                             
-                            let gravity = match pos {
-                                "center" => "Center",
-                                "bottom-right" => "SouthEast",
-                                "bottom-left" => "SouthWest",
-                                "top-right" => "NorthEast",
-                                "top-left" => "NorthWest",
-                                _ => "SouthEast"
-                            };
-                            
-                            cmd = cmd.arg("-gravity").arg(gravity)
-                                .arg("-fill").arg(format!("rgba(255,255,255,{})", opacity))
-                                .arg("-pointsize").arg(format!("{}", size))
-                                .arg("-annotate").arg("+10+10").arg(text);
+                            match (w, h) {
+                                (Some(width), Some(height)) => {
+                                    let arg = if maintain { format!("{}x{}", width, height) } else { format!("{}x{}!", width, height) };
+                                    cmd = cmd.arg("-resize").arg(arg);
+                                }
+                                (Some(width), None) => { cmd = cmd.arg("-resize").arg(format!("{}", width)); }
+                                (None, Some(height)) => { cmd = cmd.arg("-resize").arg(format!("x{}", height)); }
+                                _ => {}
+                            }
+                        }
+                        
+                        if let Some(watermark) = j_c.get("watermark") {
+                            if watermark.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+                                let text = watermark.get("text").and_then(|v| v.as_str()).unwrap_or("Filenova");
+                                let pos = watermark.get("position").and_then(|v| v.as_str()).unwrap_or("bottom-right");
+                                let opacity = watermark.get("opacity").and_then(|v| v.as_f64()).unwrap_or(50.0) / 100.0;
+                                let size = watermark.get("fontSize").and_then(|v| v.as_i64()).unwrap_or(24);
+                                
+                                let gravity = match pos {
+                                    "center" => "Center",
+                                    "bottom-right" => "SouthEast",
+                                    "bottom-left" => "SouthWest",
+                                    "top-right" => "NorthEast",
+                                    "top-left" => "NorthWest",
+                                    _ => "SouthEast"
+                                };
+                                
+                                cmd = cmd.arg("-gravity").arg(gravity)
+                                    .arg("-fill").arg(format!("rgba(255,255,255,{})", opacity))
+                                    .arg("-pointsize").arg(format!("{}", size))
+                                    .arg("-annotate").arg("+10+10").arg(text);
+                            }
                         }
                     }
                     
@@ -428,7 +481,12 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                 // Emit start
                 let agg_progress = {
                     let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
-                    (sum / total_files_f) * 100.0
+                    let raw_agg = (sum / total_files_f) * 100.0;
+                    let mut max_lock = max_emitted_c.lock().unwrap();
+                    if raw_agg > *max_lock {
+                        *max_lock = raw_agg;
+                    }
+                    *max_lock
                 };
                 let _ = app_c.emit(&format!("progress_{}", j_id_c), serde_json::json!({
                     "progress": agg_progress,
@@ -477,16 +535,17 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                                     
                                     // Update this file's progress
                                     if let Some(pct) = new_pct {
+                                        let clamped_pct = pct.clamp(0.0, 100.0);
                                         let mut prog_lock = file_progresses_c.lock().unwrap();
                                         let current_pct = prog_lock[index];
-                                        if (pct - current_pct).abs() >= 1.0 || pct == 100.0 {
+                                        if clamped_pct > current_pct || clamped_pct == 100.0 {
                                             should_emit = true;
                                             if merge_to_single_document {
                                                 for i in 0..total_files_f as usize {
-                                                    prog_lock[i] = pct;
+                                                    prog_lock[i] = f64::max(prog_lock[i], clamped_pct);
                                                 }
                                             } else {
-                                                prog_lock[index] = pct;
+                                                prog_lock[index] = f64::max(current_pct, clamped_pct);
                                             }
                                         }
                                     }
@@ -494,7 +553,12 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                                     if should_emit {
                                         let agg_progress = {
                                             let sum: f64 = file_progresses_c.lock().unwrap().iter().sum();
-                                            (sum / total_files_f) * 100.0
+                                            let raw_agg = (sum / total_files_f) * 100.0;
+                                            let mut max_lock = max_emitted_c.lock().unwrap();
+                                            if raw_agg > *max_lock {
+                                                *max_lock = raw_agg;
+                                            }
+                                            *max_lock
                                         };
                                         
                                         let fp_array = file_progresses_c.lock().unwrap().clone();
@@ -571,7 +635,12 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                                 prog_lock[index] = 100.0;
                             }
                             let sum: f64 = prog_lock.iter().sum();
-                            (sum / total_files_f) * 100.0
+                            let raw_agg = (sum / total_files_f) * 100.0;
+                            let mut max_lock = max_emitted_c.lock().unwrap();
+                            if raw_agg > *max_lock {
+                                *max_lock = raw_agg;
+                            }
+                            *max_lock
                         };
 
                         let fp_array = file_progresses_c.lock().unwrap().clone();
@@ -652,6 +721,11 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
             err_msg,
         ).unwrap_or_else(|e| println!("Failed to insert history: {}", e));
         
+        {
+            let mut max_lock = max_emitted_progress.lock().unwrap();
+            *max_lock = 100.0;
+        }
+
         // Final complete emission with output files
         let _ = app_clone.emit(&format!("progress_{}", j_id), serde_json::json!({
             "progress": 100.0,
@@ -661,4 +735,103 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
     });
 
     Ok(job_id)
+}
+
+#[allow(dead_code)]
+pub fn get_document_layout_args(
+    doc_layout: Option<&Value>,
+    input_image_dims: Option<(u32, u32)>,
+) -> Vec<String> {
+    let page_size_setting = doc_layout.and_then(|l| l.get("pageSize")).and_then(|v| v.as_str()).unwrap_or("auto");
+    let orientation_setting = doc_layout.and_then(|l| l.get("orientation")).and_then(|v| v.as_str()).unwrap_or("auto");
+    let margin_setting = doc_layout.and_then(|l| l.get("margin")).and_then(|v| v.as_str()).unwrap_or("normal");
+    let scaling_setting = doc_layout.and_then(|l| l.get("scaling")).and_then(|v| v.as_str()).unwrap_or("fit");
+    let alignment_setting = doc_layout.and_then(|l| l.get("alignment")).and_then(|v| v.as_str()).unwrap_or("center");
+    let aspect_ratio_setting = doc_layout.and_then(|l| l.get("aspectRatio")).and_then(|v| v.as_str()).unwrap_or("preserve");
+
+    // 300 DPI High Resolution Density (72 points = 1 inch = 300 pixels)
+    let dpi = 300.0f64;
+    let pt_to_px = dpi / 72.0f64; // ~4.16667
+
+    let (base_w_pt, base_h_pt) = match page_size_setting.to_lowercase().as_str() {
+        "letter" => (612.0f64, 792.0f64),
+        "legal" => (612.0f64, 1008.0f64),
+        "a5" => (419.53f64, 595.28f64),
+        _ => (595.28f64, 841.89f64), // A4 default
+    };
+
+    let is_landscape = match orientation_setting.to_lowercase().as_str() {
+        "landscape" => true,
+        "portrait" => false,
+        _ => {
+            if let Some((img_w, img_h)) = input_image_dims {
+                img_w > img_h
+            } else {
+                false
+            }
+        }
+    };
+
+    let (page_w_pt, page_h_pt) = if is_landscape {
+        (base_w_pt.max(base_h_pt), base_w_pt.min(base_h_pt))
+    } else {
+        (base_w_pt.min(base_h_pt), base_w_pt.max(base_h_pt))
+    };
+
+    let margin_pt = match margin_setting.to_lowercase().as_str() {
+        "none" => 0.0f64,
+        "narrow" => 28.35f64, // 10 mm
+        "wide" => 85.04f64,   // 30 mm
+        _ => 56.69f64,        // normal: 20 mm
+    };
+
+    let avail_w_pt = (page_w_pt - 2.0 * margin_pt).max(1.0);
+    let avail_h_pt = (page_h_pt - 2.0 * margin_pt).max(1.0);
+
+    // High resolution 300 DPI pixel dimensions
+    let avail_w_px = (avail_w_pt * pt_to_px).round() as u32;
+    let avail_h_px = (avail_h_pt * pt_to_px).round() as u32;
+    let page_w_px = (page_w_pt * pt_to_px).round() as u32;
+    let page_h_px = (page_h_pt * pt_to_px).round() as u32;
+
+    let gravity = match alignment_setting.to_lowercase().as_str() {
+        "top-left" => "NorthWest",
+        "top-right" => "NorthEast",
+        "bottom-left" => "SouthWest",
+        "bottom-right" => "SouthEast",
+        _ => "Center",
+    };
+
+    let resize_arg = if aspect_ratio_setting.to_lowercase() == "stretch" {
+        format!("{}x{}!", avail_w_px, avail_h_px)
+    } else {
+        match scaling_setting.to_lowercase().as_str() {
+            "fill" => format!("{}x{}^", avail_w_px, avail_h_px),
+            "original" => "".to_string(),
+            _ => format!("{}x{}", avail_w_px, avail_h_px),
+        }
+    };
+
+    let extent_str = format!("{}x{}", page_w_px, page_h_px);
+    let page_str = format!("{}x{}", page_w_pt.round() as u32, page_h_pt.round() as u32);
+
+    let mut args = Vec::new();
+    args.push("-density".to_string());
+    args.push("300".to_string());
+    args.push("-filter".to_string());
+    args.push("Lanczos".to_string());
+    if !resize_arg.is_empty() {
+        args.push("-resize".to_string());
+        args.push(resize_arg);
+    }
+    args.push("-gravity".to_string());
+    args.push(gravity.to_string());
+    args.push("-background".to_string());
+    args.push("white".to_string());
+    args.push("-extent".to_string());
+    args.push(extent_str);
+    args.push("-page".to_string());
+    args.push(page_str);
+
+    args
 }

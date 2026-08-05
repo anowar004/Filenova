@@ -7,29 +7,42 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependencies & Frontend Build Outputs
+node_modules/
+dist/
+dist-ssr/
 *.local
 
-# Editor directories and files
+# Tauri & Rust Target Build Folders
+src-tauri/target/
+src-tauri/gen/
+release_output/
+
+# Downloaded Sidecar Binaries & Tooling Configs
+src-tauri/binaries/
+
+# Security & Private Keys / Credentials (NEVER commit keys or signatures)
+*.key
+*.pem
+*.pfx
+*.p12
+*.sig
+.env
+.env.*
+
+# Large Executables & Bundles
+*.exe
+*.msi
+*.zip
+
+# Editor directories and system files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-# Large Executables
-*.exe
-
-# Downloaded Tauri binaries and ImageMagick configs
-src-tauri/binaries/*.exe
-src-tauri/binaries/*.xml
-src-tauri/binaries/*.dll
-
-# Helper scripts
-Start-Filenova.bat
+Thumbs.db

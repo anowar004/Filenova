@@ -16,6 +16,17 @@ export interface SelectedFile {
   output_path?: string;
 }
 
+export interface DocumentLayoutConfig {
+  pageSize: string;
+  orientation: string;
+  autoOrientation: boolean;
+  margin: string;
+  scaling: string;
+  alignment: string;
+  aspectRatio: string;
+  pageLayout: string;
+}
+
 export interface AppState {
   theme: 'dark' | 'light';
   activeNav: string;
@@ -42,7 +53,10 @@ export interface AppState {
   };
   preserveMetadata: boolean;
   mergeToSingleDocument: boolean;
+  mergedFileName: string;
   splitToMultipleImages: boolean;
+
+  documentLayout: DocumentLayoutConfig;
   
   smartConversion: {
     enabled: boolean;
@@ -91,7 +105,19 @@ const initialState: AppState = {
   },
   preserveMetadata: true,
   mergeToSingleDocument: false,
+  mergedFileName: 'Merged_Document',
   splitToMultipleImages: false,
+
+  documentLayout: {
+    pageSize: 'a4',
+    orientation: 'portrait',
+    autoOrientation: false,
+    margin: 'narrow',
+    scaling: 'fit',
+    alignment: 'center',
+    aspectRatio: 'preserve',
+    pageLayout: 'single'
+  },
   
   smartConversion: {
     enabled: false,

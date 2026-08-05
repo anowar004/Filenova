@@ -28,7 +28,7 @@
   display: flex;
   flex: 1;
   overflow: hidden;
-  gap: 24px;
+  gap: 0;
   min-height: 0;
   min-width: 0;
 }
@@ -57,7 +57,7 @@
   display: none;
   flex: 1;
   width: 100%;
-  gap: 24px;
+  gap: 0;
   min-height: 0;
   min-width: 0;
 }
@@ -116,10 +116,11 @@
   width: var(--right-panel-width);
   flex-shrink: 0;
   padding: 20px;
-  padding-bottom: 0;
-  /* Handled by ::after */
+  height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
+  gap: 20px;
   overflow-y: auto;
   overflow-x: hidden;
   border-left: 1px solid var(--border-default);
@@ -128,7 +129,7 @@
 .right-panel::after {
   content: "";
   display: block;
-  min-height: 20px;
+  min-height: 40px;
   flex-shrink: 0;
 }
 

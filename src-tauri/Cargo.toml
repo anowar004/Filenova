@@ -1,6 +1,6 @@
 [package]
 name = "filenova"
-version = "2.0.0"
+version = "2.0.3"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -27,5 +27,8 @@ thiserror = "1.0"
 tauri-plugin-shell = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
 windows = { version = "0.62.2", features = ["Data_Pdf", "Storage_Streams", "Storage", "Graphics_Imaging", "Win32_System_Com", "UI", "Foundation"] }
 futures = "0.3.33"
+image = "0.24"
+kamadak-exif = "0.5"

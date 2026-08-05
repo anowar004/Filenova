@@ -371,14 +371,32 @@
                 <div class="step-badge">3</div>
                 <h3>Output Format</h3>
               </div>
-              <div class="format-dropdown-container">
-                <button class="dropdown-trigger" id="format-trigger">
-                  <span id="selected-format-text">Select output format</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
+              <div class="format-step-row" style="display: flex; gap: 12px; align-items: flex-end; width: 100%;">
+                <div class="format-dropdown-container" style="flex: 1;">
+                  <button class="dropdown-trigger" id="format-trigger">
+                    <span id="selected-format-text">Select output format</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+                <div id="doc-rename-container" class="doc-rename-container hidden" style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                  <label for="document-name-input" style="font-size: 12px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    Document Output Name
+                  </label>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="text" id="document-name-input" class="text-input" placeholder="e.g. Portfolio_Collection" value="Merged_Document"
+                      style="flex: 1; height: 42px; padding: 0 12px; font-size: 13px; font-weight: 500; background: rgba(18, 18, 26, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: var(--text-primary); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;"
+                      onfocus="this.style.borderColor='var(--accent-cyan)'; this.style.boxShadow='0 0 0 3px rgba(0, 217, 255, 0.15)';"
+                      onblur="this.style.borderColor='rgba(255, 255, 255, 0.2)'; this.style.boxShadow='none';">
+                    <span id="doc-rename-ext-badge" style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); background: rgba(0, 217, 255, 0.12); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(0, 217, 255, 0.3); height: 42px; display: flex; align-items: center;">.PDF</span>
+                  </div>
+                </div>
               </div>
             </section>
           </main>
@@ -406,6 +424,12 @@
                     <div class="compression-header">
                       <span>Compression Level</span>
                       <span class="compression-val" id="compression-val">75%</span>
+                    </div>
+                    <div id="converter-estimated-size" style="font-size: 11.5px; font-weight: 400; color: var(--text-tertiary); margin-top: -2px; margin-bottom: 6px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 5px;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.85; flex-shrink: 0;">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                      </svg>
+                      <span>Est. File Size: <strong id="converter-est-val" style="color: var(--accent-cyan); font-weight: 500;">--</strong></span>
                     </div>
                     <div class="slider-container">
                       <input type="range" min="0" max="100" value="75" class="custom-slider" id="compression-slider" />
@@ -518,6 +542,116 @@
                 </div>
               </div>
 
+              <!-- Document Layout Card (Shown ONLY for PDF / Document Output Formats) -->
+              <div class="card document-layout-card open hidden" id="document-layout-card">
+                <div class="card-header toggle-header" id="doc-layout-toggle">
+                  <div class="left-col">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      style="filter: drop-shadow(0 0 4px rgba(0, 217, 255, 0.35));">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                      <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    <h4>Document Layout</h4>
+                  </div>
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+
+                <div class="doc-layout-body">
+                  <div class="doc-layout-subtitle" style="font-size: 11.5px; color: var(--text-secondary); padding: 0 0 8px 0;">
+                    Configure professional page layout for document output.
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="setting-row">
+                      <label for="doc-page-size">Page Size</label>
+                      <select id="doc-page-size" class="doc-select">
+                        <option value="a4" selected>A4 (210 × 297 mm)</option>
+                        <option value="letter">Letter</option>
+                        <option value="legal">Legal</option>
+                        <option value="a5">A5</option>
+                        <option value="auto">Auto</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-orientation">Orientation</label>
+                      <select id="doc-orientation" class="doc-select">
+                        <option value="portrait" selected>Portrait</option>
+                        <option value="landscape">Landscape</option>
+                        <option value="auto">Auto (Detect per image)</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row toggle-row">
+                      <label>Auto Orientation</label>
+                      <button class="switch" id="switch-doc-auto-orientation" aria-label="Auto Orientation">
+                        <span class="thumb"></span>
+                      </button>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-margins">Margins</label>
+                      <select id="doc-margins" class="doc-select">
+                        <option value="none">None (0 mm)</option>
+                        <option value="narrow" selected>Narrow (10 mm)</option>
+                        <option value="normal">Normal (20 mm)</option>
+                        <option value="wide">Wide (30 mm)</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-scaling">Scaling</label>
+                      <select id="doc-scaling" class="doc-select">
+                        <option value="fit" selected>Fit to Page</option>
+                        <option value="fill">Fill Page</option>
+                        <option value="original">Original Size</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-alignment">Alignment</label>
+                      <select id="doc-alignment" class="doc-select">
+                        <option value="center" selected>Center</option>
+                        <option value="top-left">Top Left</option>
+                        <option value="top-right">Top Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="bottom-right">Bottom Right</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-aspect-ratio">Aspect Ratio</label>
+                      <select id="doc-aspect-ratio" class="doc-select">
+                        <option value="preserve" selected>Preserve</option>
+                        <option value="stretch">Stretch</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row">
+                      <label for="doc-page-layout">Page Layout</label>
+                      <select id="doc-page-layout" class="doc-select">
+                        <option value="single" selected>One Image Per Page</option>
+                        <option value="multiple" disabled>Multiple Images Per Page (Coming Soon)</option>
+                      </select>
+                    </div>
+
+                    <div class="setting-row toggle-row" style="margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
+                      <label style="font-weight: 500;">Merge into Single Document</label>
+                      <button class="switch" id="switch-doc-merge" aria-label="Merge into Single Document">
+                        <span class="thumb"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
 
             <button id="convert-btn" class="cta-btn disabled">
@@ -587,8 +721,8 @@
 
         <!-- Batch Convert Panel -->
         <div id="panel-batch" class="view-panel">
-          <main class="workspace batch-workspace">
-            <div style="flex: 3; display: flex; flex-direction: column; gap: 16px;">
+          <main class="workspace">
+            <div style="display: flex; flex-direction: column; gap: 16px; height: 100%;">
               <h2>Batch Convert</h2>
               <div id="batch-drop-zone" class="drop-zone" style="height: 120px;">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -604,84 +738,219 @@
                   conversion.</p>
               </div>
             </div>
-            <aside class="right-panel batch-right-panel">
-              <h3>Batch Settings</h3>
-              <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Settings applied here will affect all
-                files in the batch queue.</p>
+          </main>
+          <aside class="right-panel batch-right-panel">
+            <h3>Batch Settings</h3>
+            <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Settings applied here will affect all
+              files in the batch queue.</p>
 
-              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-                <label style="font-size: 13px; font-weight: 500; color: var(--text-primary);">Target Output
-                  Format</label>
-                <select id="batch-sel-format"
-                  style="width: 100%; padding: 10px; border-radius: 8px; background: var(--bg-tertiary); border: 1px solid var(--border-default); color: var(--text-primary); font-size: 13px; outline: none;">
-                  <option value="">Select Format</option>
-                  <optgroup label="Images">
-                    <option value="png">PNG (Portable Network Graphics)</option>
-                    <option value="jpeg">JPEG (Joint Photographic Experts Group)</option>
-                    <option value="webp">WEBP (Google Web Picture)</option>
-                    <option value="gif">GIF (Graphics Interchange Format)</option>
-                    <option value="bmp">BMP (Bitmap Image)</option>
-                    <option value="tiff">TIFF (Tagged Image File Format)</option>
-                    <option value="svg">SVG (Scalable Vector Graphics)</option>
-                  </optgroup>
-                  <optgroup label="Video">
-                    <option value="mp4">MP4 (MPEG-4 Video)</option>
-                    <option value="avi">AVI (Audio Video Interleave)</option>
-                    <option value="mkv">MKV (Matroska Video)</option>
-                    <option value="webm">WEBM (HTML5 Video)</option>
-                    <option value="mov">MOV (QuickTime Movie)</option>
-                  </optgroup>
-                  <optgroup label="Audio">
-                    <option value="mp3">MP3 (MPEG Layer 3 Audio)</option>
-                    <option value="wav">WAV (Waveform Audio)</option>
-                    <option value="flac">FLAC (Free Lossless Audio Codec)</option>
-                    <option value="aac">AAC (Advanced Audio Coding)</option>
-                  </optgroup>
-                  <optgroup label="Documents">
-                    <option value="pdf">PDF (Portable Document Format)</option>
-                    <option value="docx">DOCX (Microsoft Word)</option>
-                    <option value="txt">TXT (Plain Text)</option>
-                    <option value="md">MD (Markdown)</option>
-                    <option value="html">HTML (HyperText Markup Language)</option>
-                  </optgroup>
-                </select>
-              </div>
-
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="display: flex; justify-content: space-between; font-size: 13px;">
-                  <label style="font-weight: 500; color: var(--text-primary);">Compression / Quality</label>
-                  <span id="batch-compression-val" style="color: var(--accent-cyan); font-weight: 600;">75%</span>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+              <div style="display: flex; gap: 10px; align-items: flex-end; width: 100%;">
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                  <label style="font-size: 13px; font-weight: 500; color: var(--text-primary);">Target Output Format</label>
+                  <select id="batch-sel-format"
+                    style="width: 100%; height: 40px; padding: 0 10px; border-radius: 8px; background: var(--bg-tertiary); border: 1px solid var(--border-default); color: var(--text-primary); font-size: 13px; outline: none;">
+                    <option value="">Select Format</option>
+                    <optgroup label="Images">
+                      <option value="png">PNG (Portable Network Graphics)</option>
+                      <option value="jpeg">JPEG (Joint Photographic Experts Group)</option>
+                      <option value="webp">WEBP (Google Web Picture)</option>
+                      <option value="gif">GIF (Graphics Interchange Format)</option>
+                      <option value="bmp">BMP (Bitmap Image)</option>
+                      <option value="tiff">TIFF (Tagged Image File Format)</option>
+                      <option value="svg">SVG (Scalable Vector Graphics)</option>
+                    </optgroup>
+                    <optgroup label="Video">
+                      <option value="mp4">MP4 (MPEG-4 Video)</option>
+                      <option value="avi">AVI (Audio Video Interleave)</option>
+                      <option value="mkv">MKV (Matroska Video)</option>
+                      <option value="webm">WEBM (HTML5 Video)</option>
+                      <option value="mov">MOV (QuickTime Movie)</option>
+                    </optgroup>
+                    <optgroup label="Audio">
+                      <option value="mp3">MP3 (MPEG Layer 3 Audio)</option>
+                      <option value="wav">WAV (Waveform Audio)</option>
+                      <option value="flac">FLAC (Free Lossless Audio Codec)</option>
+                      <option value="aac">AAC (Advanced Audio Coding)</option>
+                    </optgroup>
+                    <optgroup label="Documents">
+                      <option value="pdf">PDF (Portable Document Format)</option>
+                      <option value="docx">DOCX (Microsoft Word)</option>
+                      <option value="txt">TXT (Plain Text)</option>
+                      <option value="md">MD (Markdown)</option>
+                      <option value="html">HTML (HyperText Markup Language)</option>
+                    </optgroup>
+                  </select>
                 </div>
-                <div class="slider-container">
-                  <input type="range" id="batch-compression-slider" class="custom-slider" min="0" max="100" value="75"
-                    style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 75%, #1C2C42 75%); -webkit-appearance: none; outline: none; cursor: pointer;">
-                  <div class="slider-labels" style="margin-top: 8px;">
-                    <span>High Quality</span>
-                    <span class="active">Balanced</span>
-                    <span>Low Size</span>
+                <div id="batch-doc-rename-container" class="hidden" style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                  <label for="batch-document-name-input" style="font-size: 12px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    Document Output Name
+                  </label>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="text" id="batch-document-name-input" placeholder="e.g. Portfolio_Collection" value="Merged_Document"
+                      style="flex: 1; height: 40px; padding: 0 12px; font-size: 13px; font-weight: 500; background: rgba(18, 18, 26, 0.7); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: var(--text-primary); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;"
+                      onfocus="this.style.borderColor='var(--accent-cyan)'; this.style.boxShadow='0 0 0 3px rgba(0, 217, 255, 0.15)';"
+                      onblur="this.style.borderColor='rgba(255, 255, 255, 0.2)'; this.style.boxShadow='none';">
+                    <span id="batch-doc-rename-ext-badge" style="font-size: 11px; font-weight: 700; color: var(--accent-cyan); background: rgba(0, 217, 255, 0.12); padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(0, 217, 255, 0.3); height: 40px; display: flex; align-items: center;">.PDF</span>
                   </div>
                 </div>
               </div>
+            </div>
 
-              <button id="batch-convert-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
-                <span class="cta-text">Convert Files</span>
-                <div class="cta-icon-wrapper">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
+            <div id="batch-compression-card" style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                <label style="font-weight: 500; color: var(--text-primary);">Compression / Quality</label>
+                <span id="batch-compression-val" style="color: var(--accent-cyan); font-weight: 600;">75%</span>
+              </div>
+              <div id="batch-estimated-size" style="font-size: 11.5px; font-weight: 400; color: var(--text-tertiary); margin-top: -2px; margin-bottom: 2px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.85; flex-shrink: 0;">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>Est. File Size: <strong id="batch-est-val" style="color: var(--accent-cyan); font-weight: 500;">--</strong></span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="batch-compression-slider" class="custom-slider" min="0" max="100" value="75"
+                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 75%, #1C2C42 75%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                <div class="slider-labels" style="margin-top: 8px;">
+                  <span>High Quality</span>
+                  <span class="active">Balanced</span>
+                  <span>Low Size</span>
                 </div>
-                <div class="spinner-ring"></div>
-              </button>
-            </aside>
-          </main>
+              </div>
+            </div>
+
+            <!-- Batch Document Layout Card (Shown ONLY when a Document format is selected in Batch) -->
+            <div class="card document-layout-card open hidden" id="batch-document-layout-card" style="margin-top: 12px;">
+              <div class="card-header toggle-header" id="batch-doc-layout-toggle">
+                <div class="left-col">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"
+                    style="filter: drop-shadow(0 0 4px rgba(0, 217, 255, 0.35));">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                  <h4>Document Layout</h4>
+                </div>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+
+              <div class="doc-layout-body">
+                <div class="doc-layout-subtitle" style="font-size: 11.5px; color: var(--text-secondary); padding: 0 0 8px 0;">
+                  Configure professional page layout for batch document output.
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                  <div class="setting-row">
+                    <label for="batch-doc-page-size">Page Size</label>
+                    <select id="batch-doc-page-size" class="doc-select">
+                      <option value="a4" selected>A4 (210 × 297 mm)</option>
+                      <option value="letter">Letter</option>
+                      <option value="legal">Legal</option>
+                      <option value="a5">A5</option>
+                      <option value="auto">Auto</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-orientation">Orientation</label>
+                    <select id="batch-doc-orientation" class="doc-select">
+                      <option value="portrait" selected>Portrait</option>
+                      <option value="landscape">Landscape</option>
+                      <option value="auto">Auto (Detect per image)</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row toggle-row">
+                    <label>Auto Orientation</label>
+                    <button class="switch" id="switch-batch-doc-auto-orientation" aria-label="Auto Orientation">
+                      <span class="thumb"></span>
+                    </button>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-margins">Margins</label>
+                    <select id="batch-doc-margins" class="doc-select">
+                      <option value="none">None (0 mm)</option>
+                      <option value="narrow" selected>Narrow (10 mm)</option>
+                      <option value="normal">Normal (20 mm)</option>
+                      <option value="wide">Wide (30 mm)</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-scaling">Scaling</label>
+                    <select id="batch-doc-scaling" class="doc-select">
+                      <option value="fit" selected>Fit to Page</option>
+                      <option value="fill">Fill Page</option>
+                      <option value="original">Original Size</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-alignment">Alignment</label>
+                    <select id="batch-doc-alignment" class="doc-select">
+                      <option value="center" selected>Center</option>
+                      <option value="top-left">Top Left</option>
+                      <option value="top-right">Top Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="bottom-right">Bottom Right</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-aspect-ratio">Aspect Ratio</label>
+                    <select id="batch-doc-aspect-ratio" class="doc-select">
+                      <option value="preserve" selected>Preserve</option>
+                      <option value="stretch">Stretch</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <label for="batch-doc-page-layout">Page Layout</label>
+                    <select id="batch-doc-page-layout" class="doc-select">
+                      <option value="single" selected>One Image Per Page</option>
+                      <option value="multiple" disabled>Multiple Images Per Page (Coming Soon)</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row toggle-row" style="margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
+                    <label style="font-weight: 500;">Merge into Single Document</label>
+                    <button class="switch" id="switch-batch-doc-merge" aria-label="Merge into Single Document">
+                      <span class="thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button id="batch-convert-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
+              <span class="cta-text">Convert Files</span>
+              <div class="cta-icon-wrapper">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </div>
+              <div class="spinner-ring"></div>
+            </button>
+          </aside>
         </div>
 
         <!-- Compression Panel -->
         <div id="panel-compression" class="view-panel">
-          <main class="workspace compress-workspace">
-            <div style="flex: 3; display: flex; flex-direction: column; gap: 16px;">
+          <main class="workspace">
+            <div style="display: flex; flex-direction: column; gap: 16px; height: 100%;">
               <h2>Compression</h2>
               <div id="compress-drop-zone" class="drop-zone" style="height: 120px;">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -697,40 +966,46 @@
                   compression.</p>
               </div>
             </div>
-            <aside class="right-panel compress-right-panel">
-              <h3>Compression Settings</h3>
-              <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Files will be compressed locally,
-                retaining their original file formats.</p>
+          </main>
+          <aside class="right-panel compress-right-panel">
+            <h3>Compression Settings</h3>
+            <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Files will be compressed locally,
+              retaining their original file formats.</p>
 
-              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-                <div style="display: flex; justify-content: space-between; font-size: 13px;">
-                  <label style="font-weight: 500; color: var(--text-primary);">Compression level</label>
-                  <span id="compress-level-val" style="color: var(--accent-cyan); font-weight: 600;">50%</span>
-                </div>
-                <div class="slider-container">
-                  <input type="range" id="compress-level-slider" class="custom-slider" min="0" max="100" value="50"
-                    style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 50%, #1C2C42 50%); -webkit-appearance: none; outline: none; cursor: pointer;">
-                  <div class="slider-labels" style="margin-top: 8px;">
-                    <span>High Quality</span>
-                    <span class="active">Balanced</span>
-                    <span>Low Size</span>
-                  </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+              <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                <label style="font-weight: 500; color: var(--text-primary);">Compression level</label>
+                <span id="compress-level-val" style="color: var(--accent-cyan); font-weight: 600;">50%</span>
+              </div>
+              <div id="compress-estimated-size" style="font-size: 11.5px; font-weight: 400; color: var(--text-tertiary); margin-top: -2px; margin-bottom: 2px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 5px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.85; flex-shrink: 0;">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>Est. File Size: <strong id="compress-est-val" style="color: var(--accent-cyan); font-weight: 500;">--</strong></span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="compress-level-slider" class="custom-slider" min="0" max="100" value="50"
+                  style="width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #00D9FF 50%, #1C2C42 50%); -webkit-appearance: none; outline: none; cursor: pointer;">
+                <div class="slider-labels" style="margin-top: 8px;">
+                  <span>High Quality</span>
+                  <span class="active">Balanced</span>
+                  <span>Low Size</span>
                 </div>
               </div>
+            </div>
 
-              <button id="compress-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
-                <span class="cta-text">Compress Files</span>
-                <div class="cta-icon-wrapper">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </div>
-                <div class="spinner-ring"></div>
-              </button>
-            </aside>
-          </main>
+            <button id="compress-btn" class="cta-btn disabled" style="margin-top: auto; width: 100%;">
+              <span class="cta-text">Compress Files</span>
+              <div class="cta-icon-wrapper">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </div>
+              <div class="spinner-ring"></div>
+            </button>
+          </aside>
         </div>
 
         <!-- Settings Panel -->
@@ -833,19 +1108,21 @@
             <div class="about-card">
               <!-- Heading & Description -->
               <div class="about-section" style="align-items: center; text-align: center;">
-                <div class="about-heading"
-                  style="justify-content: center; align-items: center; gap: 0; margin-bottom: 12px;">
-                  <img src="/logo.ico" alt="FileNova Logo" style="width: 64px; height: 64px; object-fit: contain;" />
-                  <h3
-                    style="font-size: 26px; font-weight: 700; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                    FileNova</h3>
+                <div class="about-heading" style="justify-content: center; align-items: center; gap: 0; margin-bottom: 0px; display: flex; flex-direction: row;">
+                  <img src="/logo.ico" alt="FileNova Logo" style="width: 80px; height: 80px; object-fit: contain;" />
+                  <h3 style="font-size: 38px; font-weight: 700; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">FileNova</h3>
                 </div>
-                <p class="about-desc" style="width: 100%; text-align: center; line-height: 1.6;">
-                  FileNova is a simple, private desktop app that changes your images and documents from one format to
-                  another.
-                  It works completely offline, keeping your files safe on your own device.
-                  Get your files ready to share, print, or open anywhere in seconds.
-                </p>
+                <div class="about-detail-card">
+                  <div class="detail-card-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <span>100% Offline & Private</span>
+                  </div>
+                  <p class="about-desc-text">
+                    FileNova is a simple, private desktop app that changes your images and documents from one format to another. It works completely offline, keeping your files safe on your own device. Get your files ready to share, print, or open anywhere in seconds.
+                  </p>
+                </div>
               </div>
 
               <div class="about-divider"></div>
@@ -1153,7 +1430,44 @@
                     </svg>
                   </a>
                 </div>
-                <div class="app-version">Version 2.0.0</div>
+                <div class="version-update-col">
+                  <div class="app-version">Version 2.0.0</div>
+                  <button id="btn-check-updates" class="outline-btn check-updates-btn" style="margin-top: 8px;">
+                    <svg class="update-btn-spinner spin-animation" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+                    </svg>
+                    <svg class="update-btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                    </svg>
+                    <span class="update-btn-text">Check for Updates</span>
+                  </button>
+
+                  <!-- Inline Up to Date Status Badge -->
+                  <div id="inline-update-uptodate" class="inline-update-status success" style="display: none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>You are using the latest version</span>
+                  </div>
+
+                  <!-- Inline Update Available Card -->
+                  <div id="inline-update-available" class="inline-update-card" style="display: none;">
+                    <div class="inline-update-header">
+                      <span class="inline-update-badge">🚀 Update Available</span>
+                      <span class="inline-update-version" id="inline-new-ver-tag">v2.0.3</span>
+                    </div>
+                    <div class="inline-update-actions">
+                      <button id="btn-inline-update-now" class="primary-btn glow-btn inline-download-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                          <polyline points="7 10 12 15 17 10"></polyline>
+                          <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Update Now</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </main>
@@ -1250,7 +1564,265 @@
           <ul class="format-list" id="format-modal-list">
             <!-- Dynamically populated -->
           </ul>
+    </div>
+
+    <!-- Update System Modals -->
+    <!-- 1. Up-to-date Modal -->
+    <div id="updater-modal-uptodate" class="modal-overlay">
+      <div class="modal-container update-modal-card">
+        <div class="update-modal-header text-center">
+          <div class="update-status-icon success-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h3 class="update-modal-title">You are using the latest version</h3>
+          <p class="update-modal-subtitle">Filenova is completely up to date.</p>
         </div>
+        <div class="update-version-grid">
+          <div class="version-tile">
+            <span class="tile-label">Current Version</span>
+            <span class="tile-value id-current-ver">2.0.0</span>
+          </div>
+          <div class="version-tile">
+            <span class="tile-label">Latest Version</span>
+            <span class="tile-value id-latest-ver">2.0.0</span>
+          </div>
+        </div>
+        <div class="update-modal-actions justify-center">
+          <button id="btn-updater-uptodate-ok" class="primary-btn">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Update Available Modal -->
+    <div id="updater-modal-available" class="modal-overlay">
+      <div class="modal-container update-modal-card wide">
+        <div class="update-modal-header">
+          <div class="update-badge-row">
+            <span class="update-tag">🚀 Update Available</span>
+            <span class="update-size-badge" id="updater-size-tag" style="display: none;"></span>
+          </div>
+          <h3 class="update-modal-title" id="updater-avail-title">Filenova 2.1.0</h3>
+        </div>
+        <div class="update-version-grid">
+          <div class="version-tile">
+            <span class="tile-label">Current Version</span>
+            <span class="tile-value" id="updater-avail-current">2.0.0</span>
+          </div>
+          <div class="version-tile highlight">
+            <span class="tile-label">New Version</span>
+            <span class="tile-value" id="updater-avail-new">2.1.0</span>
+          </div>
+        </div>
+        <div class="update-notes-box">
+          <span class="notes-header">What's New</span>
+          <ul class="update-notes-list" id="updater-notes-list">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+        <div class="update-modal-actions">
+          <button id="btn-updater-later" class="outline-btn">Later</button>
+          <button id="btn-updater-now" class="primary-btn glow-btn">Update Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Progress / Downloading / Installing Modal -->
+    <div id="updater-modal-progress" class="modal-overlay">
+      <div class="modal-container update-modal-card">
+        <div class="update-modal-header text-center">
+          <div class="update-spinner-large" id="updater-spinner-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="spin-animation">
+              <line x1="12" y1="2" x2="12" y2="6"></line>
+              <line x1="12" y1="18" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+              <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="6" y2="12"></line>
+              <line x1="18" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+              <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+            </svg>
+          </div>
+          <h3 class="update-modal-title" id="updater-progress-title">Downloading Update</h3>
+          <p class="update-modal-subtitle" id="updater-progress-subtitle">Please wait while the update files are downloaded.</p>
+        </div>
+        <div class="progress-section" id="updater-progress-box">
+          <div class="progress-bar-wrapper">
+            <div class="progress-bar-fill" id="updater-progress-bar" style="width: 0%;"></div>
+          </div>
+          <div class="progress-meta-row">
+            <span class="progress-bytes" id="updater-progress-bytes">0 MB / 0 MB</span>
+            <span class="progress-speed" id="updater-progress-speed">0 MB/s</span>
+            <span class="progress-percent" id="updater-progress-percent">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Completion Modal -->
+    <div id="updater-modal-completed" class="modal-overlay">
+      <div class="modal-container update-modal-card">
+        <div class="update-modal-header text-center">
+          <div class="update-status-icon success-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h3 class="update-modal-title">Update Installed Successfully</h3>
+          <p class="update-modal-subtitle">Restart Filenova now to complete the update?</p>
+        </div>
+        <div class="update-modal-actions">
+          <button id="btn-updater-restart-later" class="outline-btn">Later</button>
+          <button id="btn-updater-restart-now" class="primary-btn glow-btn">Restart Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Error Modal -->
+    <div id="updater-modal-error" class="modal-overlay">
+      <div class="modal-container update-modal-card">
+        <div class="update-modal-header text-center">
+          <div class="update-status-icon error-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <h3 class="update-modal-title" id="updater-error-title">Unable to connect</h3>
+          <p class="update-modal-subtitle" id="updater-error-msg">Please check your internet connection.</p>
+        </div>
+        <div class="update-modal-actions">
+          <button id="btn-updater-error-close" class="outline-btn">Cancel</button>
+          <button id="btn-updater-error-retry" class="primary-btn" style="display: none;">Retry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conversion Progress Modal Overlay -->
+    <div id="progress-overlay" class="modal-overlay progress-overlay hidden">
+      <div class="progress-card">
+        <canvas id="progress-confetti-canvas" class="confetti-canvas"></canvas>
+
+        <div class="progress-illustration-container">
+          <span id="progress-src-icon" class="file-icon-badge src">---</span>
+          <div class="animation-connector">
+            <svg class="connecting-arrows" viewBox="0 0 72 20" fill="none">
+              <path d="M4 10H64" stroke="var(--border-default)" stroke-width="2" stroke-dasharray="4 4" class="animated-dash" />
+              <polyline points="58 4 64 10 58 16" stroke="var(--accent-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <span id="progress-dest-icon" class="file-icon-badge dest">---</span>
+        </div>
+
+        <div class="progress-card-header">
+          <h2 id="progress-status-title">Converting Files...</h2>
+          <div class="progress-sub-status">
+            <span id="progress-current-filename" class="file-info-text">--</span>
+            <span id="progress-file-format-direction" class="format-direction-text">--- → ---</span>
+          </div>
+        </div>
+
+        <div class="progress-bar-container" style="display: flex; align-items: center; gap: 12px;">
+          <div class="progress-bar-track" style="flex: 1; height: 8px; background: var(--bg-hover); border-radius: 4px; overflow: hidden;">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%; height: 100%; background: var(--accent-gradient); border-radius: 4px; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+          </div>
+          <span id="progress-percent" style="font-weight: 700; font-size: 14px; min-width: 40px; text-align: right; color: var(--accent-cyan);">0%</span>
+        </div>
+
+        <div id="batch-file-progress-container" class="batch-file-progress-container hidden" style="display: flex; align-items: center; gap: 12px; margin-top: -8px;">
+          <div class="batch-file-progress-track" style="flex: 1; height: 6px; background: var(--bg-hover); border-radius: 3px; overflow: hidden;">
+            <div id="batch-file-progress-bar-fill" class="file-progress-fill" style="width: 0%; height: 100%; background: var(--accent-cyan); border-radius: 3px; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+          </div>
+          <span id="batch-file-progress-percent" style="font-size: 12px; font-weight: 600; color: var(--text-secondary); min-width: 40px; text-align: right;">0%</span>
+        </div>
+
+        <div class="progress-metadata-grid">
+          <div class="metadata-item">
+            <span class="metadata-label">Processed</span>
+            <span id="progress-count" class="metadata-value">0/0 files</span>
+          </div>
+          <div class="metadata-item">
+            <span class="metadata-label">Speed</span>
+            <span id="progress-speed" class="metadata-value">--</span>
+          </div>
+          <div class="metadata-item">
+            <span class="metadata-label">Time Elapsed</span>
+            <span id="progress-elapsed" class="metadata-value">00:00</span>
+          </div>
+          <div class="metadata-item">
+            <span class="metadata-label">Est. Remaining</span>
+            <span id="progress-eta" class="metadata-value">--</span>
+          </div>
+          <div class="metadata-item">
+            <span class="metadata-label">Total Size</span>
+            <span id="progress-src-size" class="metadata-value">--</span>
+          </div>
+          <div id="progress-est-size-item" class="metadata-item hidden">
+            <span class="metadata-label">Est. Output Size</span>
+            <span id="progress-est-size" class="metadata-value">--</span>
+          </div>
+        </div>
+
+        <div id="progress-details-layout" class="progress-details-layout">
+          <div class="progress-stages-panel">
+            <span class="section-title">Workflow Stages</span>
+            <ul class="stages-list">
+              <li class="stage-item" data-stage="preparing"><span class="stage-status-icon"><span class="dot"></span></span><span>Preparing environment</span></li>
+              <li class="stage-item" data-stage="reading"><span class="stage-status-icon"><span class="dot"></span></span><span>Reading & parsing inputs</span></li>
+              <li class="stage-item" data-stage="optimizing"><span class="stage-status-icon"><span class="dot"></span></span><span>Optimizing parameters</span></li>
+              <li class="stage-item" data-stage="compressing"><span class="stage-status-icon"><span class="dot"></span></span><span>Applying compression</span></li>
+              <li class="stage-item" data-stage="converting"><span class="stage-status-icon"><span class="dot"></span></span><span>Processing conversion</span></li>
+              <li class="stage-item" data-stage="verifying"><span class="stage-status-icon"><span class="dot"></span></span><span>Verifying output integrity</span></li>
+              <li class="stage-item" data-stage="saving"><span class="stage-status-icon"><span class="dot"></span></span><span>Saving to destination</span></li>
+              <li class="stage-item" data-stage="completed"><span class="stage-status-icon"><span class="dot"></span></span><span>Task completed</span></li>
+            </ul>
+          </div>
+          <div id="progress-queue-panel" class="progress-queue-panel">
+            <span class="section-title">Batch Queue</span>
+            <div id="progress-queue-list" class="queue-list" style="display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1;"></div>
+          </div>
+        </div>
+
+        <div id="progress-completion-details" class="progress-completion-details hidden">
+          <div class="completion-stats-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px;">
+            <div class="stat-box">
+              <span class="label">Total Duration</span>
+              <span id="complete-time" class="val">0s</span>
+            </div>
+            <div class="stat-box">
+              <span class="label">Files Converted</span>
+              <span id="complete-files" class="val">0 files</span>
+            </div>
+            <div class="stat-box">
+              <span class="label">Output Size</span>
+              <span id="complete-size" class="val">0 MB</span>
+            </div>
+          </div>
+          <div id="complete-compression-row" class="compression-savings-box hidden">
+            <span>Size Reduced By:</span>
+            <span id="complete-compression" class="savings-badge">0%</span>
+          </div>
+        </div>
+
+        <div class="progress-actions" style="display: flex; gap: 12px; margin-top: 8px;">
+          <button id="progress-pause-btn" class="outline-btn" style="flex: 1;">
+            <span class="btn-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="5" y="4" width="4" height="16" rx="1" />
+                <rect x="15" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </span>
+            <span class="btn-text">Pause</span>
+          </button>
+          <button id="progress-cancel-btn" class="outline-btn red" style="flex: 1;"><span class="btn-text">Cancel</span></button>
+          <button id="progress-open-folder-btn" class="cta-btn hidden" style="flex: 1;"><span class="btn-text">Open Folder</span></button>
+          <button id="progress-open-file-btn" class="outline-btn hidden" style="flex: 1;"><span class="btn-text">Open File</span></button>
+          <button id="progress-more-btn" class="outline-btn hidden" style="flex: 1;"><span class="btn-text">Done</span></button>
+        </div>
+
       </div>
     </div>
 

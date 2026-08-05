@@ -12,6 +12,7 @@ mod process_manager;
 mod parsers;
 mod smart_conversion;
 mod document_processor;
+mod image_pdf_pipeline;
 
 fn main() {
     tauri::Builder::default()
@@ -22,6 +23,7 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Initialize database on startup
             let app_handle = app.handle();
@@ -50,6 +52,8 @@ fn main() {
             commands::open_path,
             commands::reset_config,
             commands::check_for_update,
+            commands::restart_app,
+            commands::get_app_version,
             commands::delete_conversion_history_item,
             commands::delete_file_and_history_item
         ])
