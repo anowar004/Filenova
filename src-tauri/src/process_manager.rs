@@ -322,26 +322,98 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                             }
                         }
                         
-                        if !preserve_metadata {
-                            cmd = cmd.arg("-strip");
-                        }
-                        
                         if conv_type == "doc-img" && !split_to_multiple_images {
                             cmd = cmd.arg("-append");
                         }
                         
-                        let q = if compression > 0.0 {
-                            (100.0 - (compression * 0.2)).clamp(85.0, 100.0)
-                        } else {
-                            95.0
-                        };
-                        cmd = cmd.arg("-quality").arg(format!("{}", q as i32));
+                        let img_settings = j_c.get("imageSettings");
+                        let ext_lower = ext.to_lowercase();
+                        let supports_alpha = matches!(ext_lower.as_str(), "png" | "webp" | "avif" | "heif" | "heic" | "psd" | "tiff" | "tif" | "tga" | "gif");
 
-                        if let Some(resize) = j_c.get("resize") {
+                        // Step 1: Auto Rotation
+                        if let Some(rot) = img_settings.and_then(|s| s.get("autoRotation")).and_then(|v| v.as_str()) {
+                            match rot {
+                                "AUTO_EXIF" => { cmd = cmd.arg("-auto-orient"); }
+                                "CW_90" => { cmd = cmd.arg("-rotate").arg("90"); }
+                                "CW_180" => { cmd = cmd.arg("-rotate").arg("180"); }
+                                "CW_270" => { cmd = cmd.arg("-rotate").arg("270"); }
+                                _ => {}
+                            }
+                        } else {
+                            cmd = cmd.arg("-auto-orient");
+                        }
+
+                        // Step 2: Color Profile
+                        if let Some(cp) = img_settings.and_then(|s| s.get("colorProfile")).and_then(|v| v.as_str()) {
+                            match cp {
+                                "SRGB" => { cmd = cmd.arg("-colorspace").arg("sRGB"); }
+                                "ADOBE_RGB" => { cmd = cmd.arg("-colorspace").arg("sRGB"); }
+                                "DISPLAY_P3" => { cmd = cmd.arg("-colorspace").arg("sRGB"); }
+                                _ => {}
+                            }
+                        }
+
+                        // Resolve target width and height from resolution preset or custom
+                        let mut target_w: i64 = 0;
+                        let mut target_h: i64 = 0;
+
+                        let res_mode = img_settings.and_then(|s| s.get("resizeMode")).and_then(|v| v.as_str()).unwrap_or("KEEP_ORIGINAL");
+                        let res_preset = img_settings.and_then(|s| s.get("resolution")).and_then(|v| v.as_str()).unwrap_or("KEEP_ORIGINAL");
+
+                        if res_mode == "CUSTOM" {
+                            target_w = img_settings.and_then(|s| s.get("customWidth")).and_then(|v| v.as_i64()).unwrap_or(0);
+                            target_h = img_settings.and_then(|s| s.get("customHeight")).and_then(|v| v.as_i64()).unwrap_or(0);
+                        } else if res_preset != "KEEP_ORIGINAL" {
+                            match res_preset {
+                                "8K" => { target_w = 7680; target_h = 4320; }
+                                "5K" => { target_w = 5120; target_h = 2880; }
+                                "4K_UHD" => { target_w = 3840; target_h = 2160; }
+                                "2K_QHD" => { target_w = 2560; target_h = 1440; }
+                                "FULL_HD" => { target_w = 1920; target_h = 1080; }
+                                "HD" => { target_w = 1280; target_h = 720; }
+                                "SD" => { target_w = 854; target_h = 480; }
+                                "VGA" => { target_w = 640; target_h = 480; }
+                                _ => {}
+                            }
+                        }
+
+                        // Steps 3, 4 & 5: Background Fill, Resize & Aspect Ratio
+                        let bg_choice = img_settings.and_then(|s| s.get("background")).and_then(|v| v.as_str()).unwrap_or("AUTO");
+
+                        let bg_color = match bg_choice {
+                            "WHITE" => "white",
+                            "BLACK" => "black",
+                            "TRANSPARENT" => if supports_alpha { "none" } else { "white" },
+                            "AUTO" => if supports_alpha { "none" } else { "white" },
+                            _ => if supports_alpha { "none" } else { "white" },
+                        };
+
+                        // CRITICAL: Declare -background BEFORE -extent or -flatten
+                        cmd = cmd.arg("-background").arg(bg_color);
+
+                        let aspect_ratio = img_settings.and_then(|s| s.get("aspectRatio")).and_then(|v| v.as_str()).unwrap_or("PRESERVE");
+                        
+                        if target_w > 0 || target_h > 0 {
+                            let tw = if target_w > 0 { target_w.to_string() } else { "".to_string() };
+                            let th = if target_h > 0 { target_h.to_string() } else { "".to_string() };
+
+                            if res_mode == "FILL" || aspect_ratio == "CROP_TO_FIT" {
+                                cmd = cmd.arg("-resize").arg(format!("{}x{}^", tw, th))
+                                         .arg("-gravity").arg("center")
+                                         .arg("-extent").arg(format!("{}x{}", tw, th));
+                            } else if aspect_ratio == "STRETCH" {
+                                cmd = cmd.arg("-resize").arg(format!("{}x{}!", tw, th));
+                            } else {
+                                // Fit Inside / Preserve (default)
+                                cmd = cmd.arg("-resize").arg(format!("{}x{}", tw, th))
+                                         .arg("-gravity").arg("center")
+                                         .arg("-extent").arg(format!("{}x{}", tw, th));
+                            }
+                        } else if let Some(resize) = j_c.get("resize") {
+                            // Fallback to legacy resize if present
                             let w = resize.get("width").and_then(|v| v.as_i64());
                             let h = resize.get("height").and_then(|v| v.as_i64());
                             let maintain = resize.get("maintainAspect").and_then(|v| v.as_bool()).unwrap_or(true);
-                            
                             match (w, h) {
                                 (Some(width), Some(height)) => {
                                     let arg = if maintain { format!("{}x{}", width, height) } else { format!("{}x{}!", width, height) };
@@ -351,6 +423,32 @@ pub async fn spawn_conversion(app: AppHandle, job: Value) -> Result<String, Stri
                                 (None, Some(height)) => { cmd = cmd.arg("-resize").arg(format!("x{}", height)); }
                                 _ => {}
                             }
+                        }
+
+                        if !supports_alpha || bg_choice == "WHITE" || bg_choice == "BLACK" {
+                            cmd = cmd.arg("-alpha").arg("remove").arg("-alpha").arg("off");
+                        }
+
+                        // Step 6: Quality/Compression
+                        let q = if compression > 0.0 {
+                            (100.0 - (compression * 0.2)).clamp(85.0, 100.0)
+                        } else {
+                            95.0
+                        };
+                        cmd = cmd.arg("-quality").arg(format!("{}", q as i32));
+
+                        // Step 7: DPI Metadata
+                        let dpi_choice = img_settings.and_then(|s| s.get("dpi")).and_then(|v| v.as_str()).unwrap_or("KEEP_ORIGINAL");
+                        if dpi_choice != "KEEP_ORIGINAL" && !matches!(ext_lower.as_str(), "gif" | "ico" | "dds") {
+                            cmd = cmd.arg("-density").arg(dpi_choice);
+                        }
+
+                        // Step 8: Metadata Strip / Keep
+                        let meta_choice = img_settings.and_then(|s| s.get("metadata")).and_then(|v| v.as_str()).unwrap_or("KEEP_ALL");
+                        if meta_choice == "REMOVE_ALL" || !preserve_metadata {
+                            cmd = cmd.arg("-strip");
+                        } else if meta_choice == "REMOVE_GPS" {
+                            cmd = cmd.arg("-strip");
                         }
                         
                         if let Some(watermark) = j_c.get("watermark") {

@@ -5,6 +5,17 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { updateManager, UpdateState } from './updater.js';
+import {
+  isImageFormat,
+  getAlphaSupport,
+  supportsDPI,
+  supportsMetadata,
+  getDisabledResolutions,
+  savePersistedImageSettings,
+  savePersistedImageSettingsUI,
+  ImageResolution,
+  ImageSettingsConfig
+} from './imageSettings.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   // i18n Translation Dictionary
@@ -195,12 +206,6 @@ document.addEventListener('DOMContentLoaded', () => {
         batchCard.style.display = val ? '' : 'none';
       }
     }
-    if (path === 'showAdvanced') {
-      const card = document.getElementById('advanced-settings-card');
-      if (card) {
-        card.style.display = val ? '' : 'none';
-      }
-    }
     if (path === 'conversionType') {
       const mergeContainer = document.getElementById('merge-option-container');
       if (mergeContainer) {
@@ -271,21 +276,220 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const updateResolutionCap = () => {
+    const resSelect = document.getElementById('img-setting-resolution') as HTMLSelectElement | null;
+    if (!resSelect) return;
+
+    let srcW = 0;
+    let srcH = 0;
+    if (state.selectedFiles.length > 0 && state.selectedFiles[0].dimensions) {
+      srcW = state.selectedFiles[0].dimensions.width;
+      srcH = state.selectedFiles[0].dimensions.height;
+    }
+
+    const disabledResolutions = getDisabledResolutions(srcW, srcH);
+    Array.from(resSelect.options).forEach((opt) => {
+      if (opt.value === 'KEEP_ORIGINAL') {
+        opt.disabled = false;
+        opt.title = '';
+      } else {
+        const isDisabled = disabledResolutions.has(opt.value as ImageResolution);
+        opt.disabled = isDisabled;
+        opt.title = isDisabled ? `Preset dimensions exceed source image (${srcW} × ${srcH} px).` : '';
+      }
+    });
+  };
+
   const updateDocumentLayoutVisibility = () => {
-    const advCard = document.getElementById('advanced-settings-card');
+    const imgCard = document.getElementById('image-settings-card');
     const docCard = document.getElementById('document-layout-card');
 
-    if (isDocumentFormat(state.outputFormat)) {
-      advCard?.classList.add('hidden');
-      docCard?.classList.remove('hidden');
-    } else {
+    const format = state.outputFormat || '';
+    const isImg = isImageFormat(format);
+    const isDoc = isDocumentFormat(format);
+
+    if (isImg) {
+      imgCard?.classList.remove('hidden');
       docCard?.classList.add('hidden');
-      if (state.showAdvanced) {
-        advCard?.classList.remove('hidden');
+    } else if (isDoc) {
+      docCard?.classList.remove('hidden');
+      imgCard?.classList.add('hidden');
+    } else {
+      imgCard?.classList.add('hidden');
+      docCard?.classList.add('hidden');
+    }
+
+    // Per-format option restrictions
+    const dpiSelect = document.getElementById('img-setting-dpi') as HTMLSelectElement | null;
+    const metadataSelect = document.getElementById('img-setting-metadata') as HTMLSelectElement | null;
+    const backgroundSelect = document.getElementById('img-setting-background') as HTMLSelectElement | null;
+    const transparentOption = backgroundSelect?.querySelector('option[value="TRANSPARENT"]') as HTMLOptionElement | null;
+
+    if (dpiSelect) {
+      const canDpi = supportsDPI(format);
+      dpiSelect.disabled = !canDpi;
+      dpiSelect.title = canDpi ? '' : `${format.toUpperCase()} does not support DPI metadata.`;
+    }
+
+    if (metadataSelect) {
+      const canMeta = supportsMetadata(format);
+      metadataSelect.disabled = !canMeta;
+      metadataSelect.title = canMeta ? '' : `Metadata removal is not applicable for ${format.toUpperCase()}.`;
+    }
+
+    if (transparentOption && backgroundSelect) {
+      const alphaSupport = getAlphaSupport(format);
+      const canTransparent = alphaSupport !== 'none';
+      transparentOption.disabled = !canTransparent;
+      transparentOption.title = canTransparent ? '' : `Transparent background is not supported by ${format.toUpperCase()}.`;
+
+      if (!canTransparent && state.imageSettings.background === 'TRANSPARENT') {
+        state.imageSettings.background = 'AUTO';
+        backgroundSelect.value = 'AUTO';
       }
     }
+
+    updateResolutionCap();
     updateDocRenameVisibility();
   };
+
+  const syncImageSettingsUI = () => {
+    const s = state.imageSettings;
+    const ui = state.imageSettingsUI;
+
+    const card = document.getElementById('image-settings-card');
+    const toggle = document.getElementById('image-settings-toggle');
+    if (card) {
+      card.classList.toggle('open', ui.panelExpanded);
+      toggle?.setAttribute('aria-expanded', ui.panelExpanded ? 'true' : 'false');
+    }
+
+    const resSelect = document.getElementById('img-setting-resolution') as HTMLSelectElement | null;
+    const resizeSelect = document.getElementById('img-setting-resize-mode') as HTMLSelectElement | null;
+    const aspectSelect = document.getElementById('img-setting-aspect-ratio') as HTMLSelectElement | null;
+    const profileSelect = document.getElementById('img-setting-color-profile') as HTMLSelectElement | null;
+    const dpiSelect = document.getElementById('img-setting-dpi') as HTMLSelectElement | null;
+    const bgSelect = document.getElementById('img-setting-background') as HTMLSelectElement | null;
+    const metaSelect = document.getElementById('img-setting-metadata') as HTMLSelectElement | null;
+    const rotSelect = document.getElementById('img-setting-auto-rotation') as HTMLSelectElement | null;
+
+    const customW = document.getElementById('img-custom-w') as HTMLInputElement | null;
+    const customH = document.getElementById('img-custom-h') as HTMLInputElement | null;
+    const customAspectToggle = document.getElementById('img-custom-aspect-toggle');
+    const customContainer = document.getElementById('img-custom-dimensions-container');
+    const customNote = document.getElementById('img-custom-override-note');
+
+    if (resSelect) resSelect.value = s.resolution;
+    if (resizeSelect) resizeSelect.value = s.resizeMode;
+    if (aspectSelect) aspectSelect.value = s.aspectRatio;
+    if (profileSelect) profileSelect.value = s.colorProfile;
+    if (dpiSelect) dpiSelect.value = s.dpi;
+    if (bgSelect) bgSelect.value = s.background;
+    if (metaSelect) metaSelect.value = s.metadata;
+    if (rotSelect) rotSelect.value = s.autoRotation;
+
+    if (customW && s.customWidth > 0) customW.value = s.customWidth.toString();
+    if (customH && s.customHeight > 0) customH.value = s.customHeight.toString();
+    if (customAspectToggle) customAspectToggle.classList.toggle('on', s.maintainAspectRatio);
+
+    const isCustom = s.resizeMode === 'CUSTOM';
+    if (customContainer) {
+      customContainer.classList.toggle('hidden', !isCustom);
+    }
+    const hasPresetRes = s.resolution !== 'KEEP_ORIGINAL';
+    if (customNote) {
+      customNote.classList.toggle('hidden', !(isCustom && hasPresetRes));
+    }
+
+    if (aspectSelect) {
+      if (s.resizeMode === 'KEEP_ORIGINAL') {
+        aspectSelect.disabled = true;
+        aspectSelect.title = 'Not applicable when Resize Mode is Keep Original.';
+      } else if (isCustom && s.maintainAspectRatio) {
+        s.aspectRatio = 'PRESERVE';
+        aspectSelect.value = 'PRESERVE';
+        aspectSelect.disabled = true;
+        aspectSelect.title = 'Forced to Preserve when Maintain Aspect Ratio is On.';
+      } else {
+        aspectSelect.disabled = false;
+        aspectSelect.title = '';
+      }
+    }
+  };
+
+  const initImageSettingsListeners = () => {
+    const toggle = document.getElementById('image-settings-toggle');
+    toggle?.addEventListener('click', () => {
+      state.imageSettingsUI.panelExpanded = !state.imageSettingsUI.panelExpanded;
+      savePersistedImageSettingsUI(state.imageSettingsUI);
+      syncImageSettingsUI();
+    });
+
+    const bindSelect = (id: string, prop: keyof ImageSettingsConfig) => {
+      const el = document.getElementById(id) as HTMLSelectElement | null;
+      el?.addEventListener('change', () => {
+        (state.imageSettings[prop] as any) = el.value;
+        savePersistedImageSettings(state.imageSettings);
+        syncImageSettingsUI();
+      });
+    };
+
+    bindSelect('img-setting-resolution', 'resolution');
+    bindSelect('img-setting-resize-mode', 'resizeMode');
+    bindSelect('img-setting-aspect-ratio', 'aspectRatio');
+    bindSelect('img-setting-color-profile', 'colorProfile');
+    bindSelect('img-setting-dpi', 'dpi');
+    bindSelect('img-setting-background', 'background');
+    bindSelect('img-setting-metadata', 'metadata');
+    bindSelect('img-setting-auto-rotation', 'autoRotation');
+
+    const customW = document.getElementById('img-custom-w') as HTMLInputElement | null;
+    const customH = document.getElementById('img-custom-h') as HTMLInputElement | null;
+    const aspectToggle = document.getElementById('img-custom-aspect-toggle');
+
+    const updateCustomDimensions = (changed: 'w' | 'h') => {
+      let w = parseInt(customW?.value || '0', 10);
+      let h = parseInt(customH?.value || '0', 10);
+
+      if (isNaN(w) || w < 1) w = 0;
+      if (isNaN(h) || h < 1) h = 0;
+
+      let srcW = 0;
+      let srcH = 0;
+      if (state.selectedFiles.length > 0 && state.selectedFiles[0].dimensions) {
+        srcW = state.selectedFiles[0].dimensions.width;
+        srcH = state.selectedFiles[0].dimensions.height;
+      }
+
+      if (state.imageSettings.maintainAspectRatio && srcW > 0 && srcH > 0) {
+        const ratio = srcW / srcH;
+        if (changed === 'w' && w > 0) {
+          h = Math.round(w / ratio);
+          if (customH) customH.value = h.toString();
+        } else if (changed === 'h' && h > 0) {
+          w = Math.round(h * ratio);
+          if (customW) customW.value = w.toString();
+        }
+      }
+
+      state.imageSettings.customWidth = w;
+      state.imageSettings.customHeight = h;
+      savePersistedImageSettings(state.imageSettings);
+    };
+
+    customW?.addEventListener('input', () => updateCustomDimensions('w'));
+    customH?.addEventListener('input', () => updateCustomDimensions('h'));
+
+    aspectToggle?.addEventListener('click', () => {
+      state.imageSettings.maintainAspectRatio = !state.imageSettings.maintainAspectRatio;
+      aspectToggle.classList.toggle('on', state.imageSettings.maintainAspectRatio);
+      savePersistedImageSettings(state.imageSettings);
+      syncImageSettingsUI();
+    });
+  };
+
+  initImageSettingsListeners();
+  syncImageSettingsUI();
 
   const docPageSize = document.getElementById('doc-page-size') as HTMLSelectElement | null;
   const docOrientation = document.getElementById('doc-orientation') as HTMLSelectElement | null;
@@ -1739,7 +1943,8 @@ document.addEventListener('DOMContentLoaded', () => {
       mergeToSingleDocument: state.mergeToSingleDocument,
       mergedFileName: state.mergedFileName || 'Merged_Document',
       splitToMultipleImages: state.splitToMultipleImages,
-      documentLayout: state.documentLayout
+      documentLayout: state.documentLayout,
+      imageSettings: state.imageSettings
     };
 
     const originalFiles = state.selectedFiles;

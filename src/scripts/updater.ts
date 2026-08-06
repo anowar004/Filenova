@@ -84,7 +84,7 @@ class UpdateManager {
     this.setState('checking');
     this.lastError = null;
 
-    let appVersion = '2.0.3';
+    let appVersion = '2.0.4';
     try {
       appVersion = await getVersion();
     } catch {
@@ -170,7 +170,10 @@ class UpdateManager {
 
   public async startUpdate(): Promise<void> {
     if (!this.currentUpdate) {
-      return;
+      await this.checkForUpdates();
+      if (!this.currentUpdate) {
+        return;
+      }
     }
 
     this.setState('downloading');

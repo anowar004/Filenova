@@ -479,20 +479,18 @@
                 </div>
               </div>
 
-              <div class="card advanced-card" id="advanced-settings-card">
-                <div class="card-header toggle-header" id="advanced-toggle">
+              <!-- Premium Advanced Image Settings Card (Shown ONLY for Image Output Formats) -->
+              <div class="card image-settings-card hidden" id="image-settings-card">
+                <div class="card-header toggle-header" id="image-settings-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="image-settings-body">
                   <div class="left-col">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2"
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"
                       stroke-linecap="round" stroke-linejoin="round"
-                      style="filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.35));">
-                      <line x1="21" x2="14" y1="8" y2="8"></line>
-                      <line x1="10" x2="3" y1="8" y2="8"></line>
-                      <line x1="14" x2="14" y1="6" y2="10"></line>
-                      <line x1="21" x2="12" y1="16" y2="16"></line>
-                      <line x1="8" x2="3" y1="16" y2="16"></line>
-                      <line x1="8" x2="8" y1="14" y2="18"></line>
+                      style="filter: drop-shadow(0 0 4px rgba(0, 217, 255, 0.35));">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <polyline points="21 15 16 10 5 21"></polyline>
                     </svg>
-                    <h4>Advanced Settings</h4>
+                    <h4>Advanced Image Settings</h4>
                   </div>
                   <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -500,45 +498,130 @@
                   </svg>
                 </div>
 
-                <div class="advanced-body">
-                  <div class="setting-row">
-                    <label>Resize</label>
-                    <div class="resize-inputs">
-                      <input type="number" id="resize-w" placeholder="Width" />
-                      <button id="lock-aspect" class="icon-btn locked" aria-label="Lock aspect ratio">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                      </button>
-                      <input type="number" id="resize-h" placeholder="Height" />
+                <div class="image-settings-body" id="image-settings-body" role="region" aria-labelledby="image-settings-toggle">
+                  <div class="img-settings-content">
+                    
+                    <!-- Group A: Sizing -->
+                    <div class="settings-group">
+                      <div class="setting-row">
+                        <label for="img-setting-resolution">Image Resolution</label>
+                        <select id="img-setting-resolution" class="doc-select">
+                          <option value="KEEP_ORIGINAL" selected>Keep Original</option>
+                          <option value="8K">8K (7680 × 4320 px)</option>
+                          <option value="5K">5K (5120 × 2880 px)</option>
+                          <option value="4K_UHD">4K UHD (3840 × 2160 px)</option>
+                          <option value="2K_QHD">2K QHD (2560 × 1440 px)</option>
+                          <option value="FULL_HD">Full HD (1920 × 1080 px)</option>
+                          <option value="HD">HD (1280 × 720 px)</option>
+                          <option value="SD">SD (854 × 480 px)</option>
+                          <option value="VGA">VGA (640 × 480 px)</option>
+                        </select>
+                      </div>
+
+                      <div class="setting-row">
+                        <label for="img-setting-resize-mode">Resize Mode</label>
+                        <select id="img-setting-resize-mode" class="doc-select">
+                          <option value="KEEP_ORIGINAL" selected>Keep Original</option>
+                          <option value="FIT_INSIDE">Fit Inside</option>
+                          <option value="FILL">Fill</option>
+                          <option value="CUSTOM">Custom</option>
+                        </select>
+                      </div>
+
+                      <!-- Sub-controls for Custom Resize Mode -->
+                      <div id="img-custom-dimensions-container" class="custom-dimensions-subgroup hidden" role="group" aria-label="Custom Dimensions">
+                        <div class="setting-row custom-dim-row">
+                          <label for="img-custom-w">Width (px)</label>
+                          <input type="number" id="img-custom-w" class="text-input num-input" placeholder="Width" min="1" max="32767" />
+                        </div>
+                        <div class="setting-row custom-dim-row">
+                          <label for="img-custom-h">Height (px)</label>
+                          <input type="number" id="img-custom-h" class="text-input num-input" placeholder="Height" min="1" max="32767" />
+                        </div>
+                        <div class="setting-row toggle-row">
+                          <label id="lbl-img-custom-aspect">Maintain Aspect Ratio</label>
+                          <button class="switch on" id="img-custom-aspect-toggle" aria-labelledby="lbl-img-custom-aspect">
+                            <span class="thumb"></span>
+                          </button>
+                        </div>
+                        <div id="img-custom-override-note" class="custom-override-note hidden">
+                          Note: Custom size overrides selected resolution.
+                        </div>
+                      </div>
+
+                      <div class="setting-row" id="row-img-aspect-ratio">
+                        <label for="img-setting-aspect-ratio">Aspect Ratio</label>
+                        <select id="img-setting-aspect-ratio" class="doc-select">
+                          <option value="PRESERVE" selected>Preserve</option>
+                          <option value="STRETCH">Stretch</option>
+                          <option value="CROP_TO_FIT">Crop to Fit</option>
+                        </select>
+                      </div>
                     </div>
-                  </div>
 
-                  <div class="setting-row">
-                    <label>Quality</label>
-                    <select id="quality-select">
-                      <option value="low">Low (Faster)</option>
-                      <option value="medium">Medium (Balanced)</option>
-                      <option value="high" selected>High (Best)</option>
-                    </select>
-                  </div>
+                    <div class="group-divider"></div>
 
-                  <div class="setting-row toggle-row">
-                    <label>Maintain Aspect Ratio</label>
-                    <button class="switch on" id="switch-aspect">
-                      <span class="thumb"></span>
-                    </button>
-                  </div>
+                    <!-- Group B: Color & Output -->
+                    <div class="settings-group">
+                      <div class="setting-row" id="row-img-color-profile">
+                        <label for="img-setting-color-profile">Color Profile</label>
+                        <select id="img-setting-color-profile" class="doc-select">
+                          <option value="KEEP_ORIGINAL" selected>Keep Original</option>
+                          <option value="SRGB">sRGB</option>
+                          <option value="ADOBE_RGB">Adobe RGB</option>
+                          <option value="DISPLAY_P3">Display P3</option>
+                        </select>
+                      </div>
 
-                  <div class="setting-row toggle-row">
-                    <label>Preserve Metadata</label>
-                    <button class="switch on" id="switch-preserve-metadata" aria-label="Preserve Metadata">
-                      <span class="thumb"></span>
-                    </button>
-                  </div>
+                      <div class="setting-row" id="row-img-dpi">
+                        <label for="img-setting-dpi">DPI (Print Quality)</label>
+                        <select id="img-setting-dpi" class="doc-select">
+                          <option value="KEEP_ORIGINAL" selected>Keep Original</option>
+                          <option value="72">72 DPI (Web)</option>
+                          <option value="96">96 DPI (Screen)</option>
+                          <option value="150">150 DPI (Draft Print)</option>
+                          <option value="300">300 DPI (Print Quality)</option>
+                          <option value="600">600 DPI (High Res Print)</option>
+                        </select>
+                      </div>
 
+                      <div class="setting-row" id="row-img-background">
+                        <label for="img-setting-background">Background</label>
+                        <select id="img-setting-background" class="doc-select">
+                          <option value="AUTO" selected>Auto</option>
+                          <option value="WHITE">White</option>
+                          <option value="BLACK">Black</option>
+                          <option value="TRANSPARENT">Transparent</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="group-divider"></div>
+
+                    <!-- Group C: Metadata & Transform -->
+                    <div class="settings-group">
+                      <div class="setting-row" id="row-img-metadata">
+                        <label for="img-setting-metadata">Metadata</label>
+                        <select id="img-setting-metadata" class="doc-select">
+                          <option value="KEEP_ALL" selected>Keep All</option>
+                          <option value="REMOVE_GPS">Remove GPS Only</option>
+                          <option value="REMOVE_ALL">Remove All</option>
+                        </select>
+                      </div>
+
+                      <div class="setting-row" id="row-img-auto-rotation">
+                        <label for="img-setting-auto-rotation">Auto Rotation</label>
+                        <select id="img-setting-auto-rotation" class="doc-select">
+                          <option value="AUTO_EXIF" selected>Auto (EXIF)</option>
+                          <option value="NONE">None</option>
+                          <option value="CW_90">90° Clockwise</option>
+                          <option value="CW_180">180°</option>
+                          <option value="CW_270">270° Clockwise</option>
+                        </select>
+                      </div>
+                    </div>
+
+                  </div>
                 </div>
               </div>
 
@@ -1454,7 +1537,7 @@
                   <div id="inline-update-available" class="inline-update-card" style="display: none;">
                     <div class="inline-update-header">
                       <span class="inline-update-badge">🚀 Update Available</span>
-                      <span class="inline-update-version" id="inline-new-ver-tag">v2.0.3</span>
+                      <span class="inline-update-version" id="inline-new-ver-tag">v2.0.4</span>
                     </div>
                     <div class="inline-update-actions">
                       <button id="btn-inline-update-now" class="primary-btn glow-btn inline-download-btn">

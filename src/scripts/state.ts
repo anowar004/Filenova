@@ -1,4 +1,6 @@
 
+import { ImageSettingsConfig, ImageSettingsUIConfig, loadPersistedImageSettings, loadPersistedImageSettingsUI } from './imageSettings.js';
+
 export interface SelectedFile {
   path: string;
   name: string;
@@ -57,6 +59,8 @@ export interface AppState {
   splitToMultipleImages: boolean;
 
   documentLayout: DocumentLayoutConfig;
+  imageSettings: ImageSettingsConfig;
+  imageSettingsUI: ImageSettingsUIConfig;
   
   smartConversion: {
     enabled: boolean;
@@ -118,6 +122,8 @@ const initialState: AppState = {
     aspectRatio: 'preserve',
     pageLayout: 'single'
   },
+  imageSettings: loadPersistedImageSettings(),
+  imageSettingsUI: loadPersistedImageSettingsUI(),
   
   smartConversion: {
     enabled: false,

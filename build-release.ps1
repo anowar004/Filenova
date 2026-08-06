@@ -35,17 +35,21 @@ if (-not $SetupExe) {
     $SetupExe = Get-ChildItem -Path $BundleDir -Recurse -Filter "*$Version*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
 
-# 4b. Updater archive (.nsis.zip) for Tauri plugin-updater
+# 4b. Updater archive (.nsis.zip) or target file for Tauri plugin-updater
 $UpdaterZip = Get-ChildItem -Path $BundleDir -Recurse -Filter "*$Version*.nsis.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $UpdaterZip) {
     $UpdaterZip = Get-ChildItem -Path $BundleDir -Recurse -Filter "*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
 
-if (-not $UpdaterZip) {
-    Write-Warning "No .nsis.zip updater package found. Fallback to installer executable."
-    $UpdateTargetFile = $SetupExe
-} else {
+if ($UpdaterZip) {
     $UpdateTargetFile = $UpdaterZip
+} else {
+    Write-Host "Note: No .nsis.zip archive found. Using direct installer setup.exe for Tauri v2 updater." -ForegroundColor Yellow
+    $UpdateTargetFile = $SetupExe
+}
+
+if (-not $UpdateTargetFile) {
+    Write-Error "No installer executable or updater package found in $BundleDir."
 }
 
 # 4c. Find matching signature file
