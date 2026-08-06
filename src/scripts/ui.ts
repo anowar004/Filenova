@@ -2606,11 +2606,17 @@ document.addEventListener('DOMContentLoaded', () => {
       hideAllModals();
     });
 
-    document.getElementById('btn-updater-now')?.addEventListener('click', () => {
+    document.getElementById('btn-updater-now')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      hideAllModals();
       updateManager.startUpdate();
     });
 
-    btnInlineUpdateNow?.addEventListener('click', () => {
+    btnInlineUpdateNow?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      hideAllModals();
       updateManager.startUpdate();
     });
 
