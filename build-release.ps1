@@ -43,7 +43,8 @@ if (-not $UpdaterZip) {
 
 if ($UpdaterZip) {
     $UpdateTargetFile = $UpdaterZip
-} else {
+}
+else {
     Write-Host "Note: No .nsis.zip archive found. Using direct installer setup.exe for Tauri v2 updater." -ForegroundColor Yellow
     $UpdateTargetFile = $SetupExe
 }
