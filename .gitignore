@@ -23,25 +23,17 @@ src-tauri/binaries/
 
 # Security & Private Keys / Credentials (NEVER commit keys or signatures)
 *.key
-*.key.pub
 *.pem
 *.pfx
 *.p12
 *.sig
 .env
 .env.*
-.env.local
 
 # Large Executables & Bundles
 *.exe
 *.msi
 *.zip
-*.7z
-*.rar
-*.tar.gz
-
-# Temporary Scratch Scripts
-scratch/
 
 # Editor directories and system files
 .vscode/*
@@ -54,3 +46,6 @@ scratch/
 *.sln
 *.sw?
 Thumbs.db
+Build-Release.Bat
+build-release.ps1
+
