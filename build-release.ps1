@@ -1,9 +1,18 @@
 # PowerShell script to build, sign, and package a Filenova update release
 param (
-    [string]$Password = "FileNova@11415"
+    [string]$Password = $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($Password)) {
+    $HostUi = $Host.UI.RawUI
+    if ($HostUi) {
+        $PasswordInput = Read-Host -Prompt "Enter Tauri Signing Key Password" -AsSecureString
+        $BSTR = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($PasswordInput)
+        $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($BSTR)
+    }
+}
 
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host " Building & Signing Filenova Release " -ForegroundColor Cyan
